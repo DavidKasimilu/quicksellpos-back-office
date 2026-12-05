@@ -72,7 +72,7 @@ export const PieChart = {
     });
 
     const svgSlices = slices.map(s => `
-      <path d="${s.pathData}" fill="${s.color}" stroke="#ffffff" stroke-width="2">
+      <path d="${s.pathData}" fill="${s.color}" style="stroke:var(--bg-card)" stroke-width="2">
         <title>${s.label}: ${s.value.toLocaleString()} ${currency} (${s.percent}%)</title>
       </path>
     `).join('');
@@ -98,7 +98,7 @@ export const PieChart = {
             <svg viewBox="0 0 200 200" style="width: 100%; height: 100%; transform: rotate(0deg);">
               ${svgSlices}
               <!-- Inner cutout for donut chart style -->
-              <circle cx="100" cy="100" r="48" fill="#ffffff" />
+              <circle cx="100" cy="100" r="48" style="fill:var(--bg-card)" />
             </svg>
             <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none;">
               <span style="font-size: 0.65rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Total</span>

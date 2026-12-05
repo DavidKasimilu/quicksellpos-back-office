@@ -34,10 +34,11 @@ import {
   renderSubscriptions,
   renderPaymentMethod,
 } from './settings/settingsPanes.js';
+import { renderAppearancePane } from './settings/appearancePane.js';
 
 // ---------------------------------------------------------------------------
 // Settings. Opens straight on Shops. Left: four groups (accordion). Right: the chosen page.
-//   #settings?section=shops | pos-devices | sales-ops | payment-tax | retail | restaurant | business | billing
+//   #settings?section=shops | pos-devices | sales-ops | payment-tax | retail | restaurant | business | billing | appearance
 // Pages opened from a "Manage" / "Set up" button are sub-pages with a Back link.
 // ---------------------------------------------------------------------------
 
@@ -65,6 +66,10 @@ const GROUPS = [
   {
     key: 'billing-group', label: 'Billing & subscriptions', icon: 'credit-card', color: 'c4',
     items: [{ key: 'billing', label: 'Billing & subscriptions', icon: 'credit-card', title: 'Subscriptions' }],
+  },
+  {
+    key: 'appearance-group', label: 'Appearance', icon: 'palette', color: 'c1',
+    items: [{ key: 'appearance', label: 'Appearance', icon: 'palette', title: 'Appearance' }],
   },
 ];
 
@@ -205,6 +210,7 @@ export async function mount(container, _tab, queryParams = null) {
         renderPaymentMethod(extra.querySelector('#st-pm'), c);
         break;
       }
+      case 'appearance': renderAppearancePane(pane); break;
       case 'billing-plans': await renderBillingPane(pane, settingsRow); break;
       case 'drawer-reasons': await renderDrawerReasons(pane, c); break;
       case 'embedded-barcodes': renderEmbeddedBarcodes(pane, c); break;
@@ -224,7 +230,7 @@ export async function mount(container, _tab, queryParams = null) {
     }
 
     // old pages that are not row-based: view-only for people without the Settings "manage" right
-    if (!canManage && !['shops', 'pos-devices'].includes(section)) pane.classList.add('st-readonly');
+    if (!canManage && !['shops', 'pos-devices', 'appearance'].includes(section)) pane.classList.add('st-readonly');
     if (window.lucide) window.lucide.createIcons({ root: main });
   }
 

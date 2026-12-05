@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f8fafc" />
   <title>QuickSell POS | Backoffice Portal</title>
 
   <!-- Google Fonts: Inter -->
@@ -13,11 +15,23 @@
   <!-- Lucide Icons CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
-  <!-- Core Stylesheets -->
+  <!-- Apply the saved theme before first paint (no flash). Keep in sync with js/theme.js -->
+  <script>
+    (function () {
+      try {
+        var m = localStorage.getItem('qs-theme') || 'light';
+        var dark = m === 'dark' || (m === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }
+    })();
+  </script>
+
+  <!-- Core Stylesheets (tokens first) -->
+  <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/layout.css" />
   <link rel="stylesheet" href="css/components.css" />
 </head>
-<body class="theme-light">
+<body>
 
   <!-- ========================================================================= -->
   <!-- 1. AUTHENTICATION SCREENS (Overlays)                                      -->

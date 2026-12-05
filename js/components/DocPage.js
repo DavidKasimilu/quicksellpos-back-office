@@ -12,11 +12,11 @@ export function ensureDocStyles() {
   s.id = 'doc-page-styles';
   s.textContent = `
   .doc-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
-  .doc-back{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:8px;border:1px solid var(--border-subtle);background:#fff;color:var(--text-main);text-decoration:none;flex:0 0 auto}
+  .doc-back{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:8px;border:1px solid var(--border-subtle);background:var(--bg-card);color:var(--text-main);text-decoration:none;flex:0 0 auto}
   .doc-back:hover{background:var(--teal-50)}
   .doc-title{margin:0;font-size:1.25rem;font-weight:600;flex:1;min-width:160px}
   .doc-actions{display:flex;gap:8px;flex-wrap:wrap}
-  .doc-card{background:#fff;border:1px solid var(--border-subtle);border-radius:8px;padding:16px;margin-bottom:16px}
+  .doc-card{background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:16px;margin-bottom:16px}
   .doc-card h4{margin:0 0 12px;font-size:.9rem}
   .doc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
   .doc-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;padding:12px 16px;border-bottom:1px solid var(--border-subtle)}
@@ -28,22 +28,22 @@ export function ensureDocStyles() {
   .doc-lines td{padding:6px 8px;border-bottom:1px solid var(--border-subtle);vertical-align:middle}
   .doc-lines .num{text-align:right}
   .doc-lines input{width:100%;min-width:80px;padding:7px 8px;border:1px solid var(--border-subtle);border-radius:6px;text-align:right}
-  .doc-lines tr.bad input{border-color:var(--color-danger);background:#fff5f5}
+  .doc-lines tr.bad input{border-color:var(--color-danger);background:var(--color-danger-bg)}
   .doc-lines tfoot td{font-weight:600;border-bottom:0}
   .doc-search-wrap{position:relative}
   .doc-search{width:100%;padding:10px 12px;border:1px solid var(--border-subtle);border-radius:8px}
-  .doc-suggest{position:absolute;left:0;right:0;top:100%;z-index:20;background:#fff;border:1px solid var(--border-subtle);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:340px;overflow:auto;margin-top:4px}
+  .doc-suggest{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:340px;overflow:auto;margin-top:4px}
   .doc-suggest-item{padding:8px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;font-size:.875rem}
   .doc-suggest-item small{color:var(--text-muted)}
   .doc-suggest-item.active,.doc-suggest-item:hover{background:var(--teal-50)}
-  .doc-footer{position:sticky;bottom:0;background:#fff;border:1px solid var(--border-subtle);border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .doc-footer{position:sticky;bottom:0;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
   .doc-status{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.75rem;font-weight:600}
-  .doc-status.posted{background:#e6f6f2;color:#0f766e}
-  .doc-status.cancelled{background:#fdecec;color:#b42318}
-  .doc-status.draft{background:#eef2f6;color:#475467}
-  .doc-status.transit{background:#fff4e5;color:#b54708}
+  .doc-status.posted{background:var(--color-success-bg);color:var(--color-success-text)}
+  .doc-status.cancelled{background:var(--color-danger-bg);color:var(--color-danger-text)}
+  .doc-status.draft{background:var(--bg-active);color:var(--text-secondary)}
+  .doc-status.transit{background:var(--color-warning-bg);color:var(--color-warning-text)}
   .doc-toolbar .date-chip{min-height:38px;padding:0 12px}
-  .doc-banner{padding:10px 14px;border-radius:8px;background:#fdecec;color:#b42318;font-size:.85rem;margin-bottom:16px}
+  .doc-banner{padding:10px 14px;border-radius:8px;background:var(--color-danger-bg);color:var(--color-danger-text);font-size:.85rem;margin-bottom:16px}
   `;
   document.head.appendChild(s);
 }

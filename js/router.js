@@ -311,7 +311,7 @@ export async function navigate() {
       return;
     }
     viewport.innerHTML = `
-      <div style="padding:32px; background:#fff; border:1px solid var(--border-subtle); border-radius:8px; max-width:520px;">
+      <div style="padding:32px; background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:8px; max-width:520px;">
         <h3 style="margin-bottom:8px;">No access</h3>
         <p style="color:var(--text-muted); font-size:0.875rem;">Your role does not include the right to open this page. Ask an administrator to update your role.</p>
       </div>
@@ -343,7 +343,7 @@ export async function navigate() {
   } catch (err) {
     console.error('Failed to mount view:', err);
     viewport.innerHTML = `
-      <div style="padding:24px; background:#fff; border:1px solid var(--border-subtle); border-radius:8px;">
+      <div style="padding:24px; background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:8px;">
         <h3 style="color:var(--color-danger); margin-bottom:8px;">View Load Error</h3>
         <p style="color:var(--text-muted); font-size:0.875rem;">${err.message}</p>
       </div>

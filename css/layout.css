@@ -91,13 +91,13 @@ html, body {
 
 .nav-icon-link:hover, .nav-icon-btn:hover {
   background: var(--teal-50);
-  color: var(--teal-600);
+  color: var(--primary-text);
 }
 
 .nav-icon-link.active {
   background: var(--teal-600);
-  color: #ffffff !important;
-  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
+  color: var(--on-primary) !important;
+  box-shadow: var(--shadow-primary);
 }
 
 .sidebar-top, .sidebar-bottom {
@@ -124,10 +124,10 @@ svg.lucide, i[data-lucide] {
   top: 16px;
   width: var(--subnav-width);
   max-height: calc(100vh - 32px);
-  background: #ffffff;
+  background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-lg);
   z-index: var(--z-subnav);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -147,7 +147,7 @@ svg.lucide, i[data-lucide] {
 .subnav-dropdown-content {
   display: flex;
   flex-direction: column;
-  background-color: #fafafa;
+  background-color: var(--bg-subtle);
   padding: 4px 0;
   max-height: min(210px, calc(100vh - 120px));
   overflow-y: auto;
@@ -163,21 +163,21 @@ svg.lucide, i[data-lucide] {
 .subnav-flyout-panel::-webkit-scrollbar-track,
 .subnav-dropdown-content::-webkit-scrollbar-track,
 .subnav-group::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: var(--bg-hover);
   border-radius: 8px;
 }
 
 .subnav-flyout-panel::-webkit-scrollbar-thumb,
 .subnav-dropdown-content::-webkit-scrollbar-thumb,
 .subnav-group::-webkit-scrollbar-thumb {
-  background: var(--teal-600, #0d9488);
+  background: var(--teal-600);
   border-radius: 8px;
 }
 
 .subnav-flyout-panel::-webkit-scrollbar-thumb:hover,
 .subnav-dropdown-content::-webkit-scrollbar-thumb:hover,
 .subnav-group::-webkit-scrollbar-thumb:hover {
-  background: var(--teal-700, #0f766e);
+  background: var(--teal-700);
 }
 
 .subnav-flyout-panel.hidden,
@@ -209,7 +209,7 @@ svg.lucide, i[data-lucide] {
 
 .subnav-item:hover, .subnav-item.active {
   background-color: var(--teal-50);
-  color: var(--teal-600);
+  color: var(--primary-text);
   font-weight: 600;
 }
 
@@ -220,7 +220,7 @@ svg.lucide, i[data-lucide] {
   padding: 10px 16px;
   font-size: 0.825rem;
   font-weight: 600;
-  color: var(--teal-700);
+  color: var(--primary-text);
   background-color: var(--bg-canvas);
   cursor: pointer;
   border-top: 1px solid var(--border-subtle);
@@ -255,14 +255,14 @@ svg.lucide, i[data-lucide] {
 
 .subnav-subitem:hover, .subnav-subitem.active {
   background-color: var(--teal-50);
-  color: var(--teal-600);
+  color: var(--primary-text);
   font-weight: 600;
 }
 
 .subnav-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.25);
+  background: var(--overlay-light);
   z-index: calc(var(--z-subnav) - 1);
 }
 
@@ -345,7 +345,7 @@ svg.lucide, i[data-lucide] {
 
 .mobile-nav-toggle:hover {
   background: var(--teal-50);
-  color: var(--teal-600);
+  color: var(--primary-text);
 }
 
 /* Strict Inline Date Controls Layout */
@@ -373,7 +373,7 @@ svg.lucide, i[data-lucide] {
 
 .date-controls .date-chip.active {
   background: var(--teal-50);
-  color: var(--teal-600);
+  color: var(--primary-text);
   border-color: var(--teal-600);
   font-weight: 600;
 }
@@ -457,7 +457,7 @@ svg.lucide, i[data-lucide] {
 
 .user-role-tag {
   background: var(--teal-600);
-  color: #fff;
+  color: var(--on-primary);
   padding: 2px 6px;
   border-radius: 10px;
   font-weight: 700;
@@ -587,7 +587,7 @@ svg.lucide, i[data-lucide] {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--overlay);
   backdrop-filter: blur(3px);
   z-index: var(--z-modal);
   display: flex;
@@ -688,8 +688,8 @@ svg.lucide, i[data-lucide] {
   left: calc(100% + 12px);
   top: 50%;
   transform: translate(-4px, -50%);
-  background: #1e293b;
-  color: #ffffff;
+  background: var(--tooltip-bg);
+  color: var(--tooltip-text);
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1;
@@ -697,7 +697,7 @@ svg.lucide, i[data-lucide] {
   padding: 9px 14px;
   border-radius: 8px;
   white-space: nowrap;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
+  box-shadow: var(--shadow-md);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -713,7 +713,7 @@ svg.lucide, i[data-lucide] {
   top: 50%;
   transform: translate(-4px, -50%);
   border: 6px solid transparent;
-  border-right-color: #1e293b;
+  border-right-color: var(--tooltip-bg);
   border-left-width: 0;
   opacity: 0;
   visibility: hidden;

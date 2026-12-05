@@ -271,7 +271,7 @@ export async function mount(container, activeTab, queryParams) {
       const blank = s.total - s.counted;
       stage.innerHTML = `
         <div class="doc-card"><h4>Review before applying</h4>${summaryCards()}
-          ${blank ? `<div class="doc-banner" style="background:#fff4e5;color:#b54708;margin:12px 0 0;">${blank} product(s) were not counted and will stay exactly as they are.</div>` : ''}</div>
+          ${blank ? `<div class="doc-banner" style="background:var(--color-warning-bg);color:var(--color-warning-text);margin:12px 0 0;">${blank} product(s) were not counted and will stay exactly as they are.</div>` : ''}</div>
         <div class="doc-card"><h4>Stock that will change (${changes.length})</h4>
           ${changes.length ? `<div style="overflow-x:auto;"><table class="doc-lines"><thead><tr><th>Product</th><th class="num">System</th><th class="num">Counted</th><th class="num">Change</th><th class="num">Value</th></tr></thead><tbody>
           ${changes.map((i) => `<tr><td><strong>${esc(i.name)}</strong></td><td class="num">${qtyFmt(i.system)}</td><td class="num">${qtyFmt(i.counted)}</td><td class="num">${varHtml(variance(i))}</td><td class="num">${money(variance(i) * i.cost)}</td></tr>`).join('')}

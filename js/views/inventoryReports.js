@@ -42,7 +42,7 @@ export async function mount(container, routeKey) {
       </div>
       <div class="stat-card" style="padding:16px; background:var(--bg-surface); border:1px solid var(--border-subtle); border-radius:8px;">
         <span style="font-size:0.75rem; color:var(--text-muted); display:block; margin-bottom:4px;">Projected Margin</span>
-        <strong id="kpi-total-margin" style="font-size:1.25rem; color:#10b981;">0 ${currency}</strong>
+        <strong id="kpi-total-margin" style="font-size:1.25rem; color:var(--color-success);">0 ${currency}</strong>
       </div>
     </div>
 

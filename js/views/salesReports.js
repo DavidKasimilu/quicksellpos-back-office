@@ -379,19 +379,19 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
     target.innerHTML = `
       <div style="padding:24px;">
         <div class="kpi-grid">
-          <div class="card" style="padding:16px; background:#fff; border:1px solid var(--border-subtle); border-radius:8px;">
+          <div class="card" style="padding:16px; background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:8px;">
             <span style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Gross Revenue</span>
             <h3 style="font-size:1.4rem; font-weight:700; color:var(--text-main); margin-top:6px;">${grossSales.toLocaleString()} ${currency}</h3>
           </div>
-          <div class="card" style="padding:16px; background:#fff; border:1px solid var(--border-subtle); border-radius:8px;">
+          <div class="card" style="padding:16px; background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:8px;">
             <span style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Total Discounts</span>
             <h3 style="font-size:1.4rem; font-weight:700; color:var(--color-danger); margin-top:6px;">-${discounts.toLocaleString()} ${currency}</h3>
           </div>
-          <div class="card" style="padding:16px; background:#fff; border:1px solid var(--border-subtle); border-radius:8px;">
+          <div class="card" style="padding:16px; background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:8px;">
             <span style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Taxes Collected</span>
             <h3 style="font-size:1.4rem; font-weight:700; color:var(--teal-600); margin-top:6px;">${taxes.toLocaleString()} ${currency}</h3>
           </div>
-          <div class="card" style="padding:16px; background:#fff; border:1px solid var(--border-subtle); border-radius:8px;">
+          <div class="card" style="padding:16px; background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:8px;">
             <span style="font-size:0.75rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Net Billed Revenue</span>
             <h3 style="font-size:1.4rem; font-weight:700; color:var(--teal-700); margin-top:6px;">${netSales.toLocaleString()} ${currency}</h3>
           </div>

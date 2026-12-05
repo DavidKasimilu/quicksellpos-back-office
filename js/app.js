@@ -1,3 +1,4 @@
+import { initTheme } from './theme.js';
 import { Auth } from './auth.js';
 import { globalState } from './state.js';
 import { navigate } from './router.js';
@@ -11,6 +12,9 @@ let pendingAuthEmail = '';
 let realtimeChannel = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
+  // 0. Theme (light / dark / system)
+  initTheme();
+
   // 1. Initial Icon Rendering
   if (window.lucide) {
     window.lucide.createIcons();

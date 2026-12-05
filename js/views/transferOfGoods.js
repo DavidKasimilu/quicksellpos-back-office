@@ -203,7 +203,7 @@ export async function mount(container, activeTab, queryParams) {
           ${canCancel ? `<button class="btn btn-outline" id="btn-cancel-t" style="color:var(--color-danger);">${t.status === 'pending' ? 'Cancel draft' : 'Cancel and return stock'}</button>` : ''}`,
       })}
       ${t.status === 'cancelled' ? `<div class="doc-banner">Cancelled ${t.cancelled_at ? fmtDateTime(t.cancelled_at) : ''}${t.cancel_reason ? ` - ${esc(t.cancel_reason)}` : ''}.</div>` : ''}
-      ${t.status === 'in_transit' && isTarget ? `<div class="doc-banner" style="background:#fff4e5;color:#b54708;">These goods are on their way to you. Check them below and confirm what you received.</div>` : ''}
+      ${t.status === 'in_transit' && isTarget ? `<div class="doc-banner" style="background:var(--color-warning-bg);color:var(--color-warning-text);">These goods are on their way to you. Check them below and confirm what you received.</div>` : ''}
       <div class="doc-card">${docMeta([
         ['From', t.source_shop?.name], ['To', t.target_shop?.name], ['Created', fmtDateTime(t.created_at)], ['Created by', t.profiles?.full_name],
         ['Dispatched', t.dispatched_at ? fmtDateTime(t.dispatched_at) : ''], ['Received', t.status === 'completed' ? fmtDateTime(t.completed_at) : ''], ['Notes', t.notes],

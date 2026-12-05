@@ -270,9 +270,9 @@ export async function mount(container) {
             const daysLeft = Math.ceil((expDate - today) / (1000 * 60 * 60 * 24));
 
             if (daysLeft < 0) {
-              return `<span class="badge" style="background:#fee2e2; color:#ef4444; border-color:#fca5a5;">EXPIRED (${Math.abs(daysLeft)}d ago)</span>`;
+              return `<span class="badge" style="background:var(--color-danger-bg); color:var(--color-danger-text); border-color:var(--color-danger-border);">EXPIRED (${Math.abs(daysLeft)}d ago)</span>`;
             } else if (daysLeft <= 7) {
-              return `<span class="badge" style="background:#fef3c7; color:#d97706; border-color:#fcd34d;">URGENT: ${daysLeft}d left (${exp})</span>`;
+              return `<span class="badge" style="background:var(--color-warning-bg); color:var(--color-warning-text); border-color:var(--color-warning-border);">URGENT: ${daysLeft}d left (${exp})</span>`;
             }
             return `<span class="badge badge-teal">${exp} (${daysLeft}d remaining)</span>`;
           },

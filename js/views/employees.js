@@ -117,12 +117,12 @@ function confirmDeleteEmployee(member, onDone) {
         <p style="font-size:0.875rem; color:var(--text-main); margin-bottom:12px;">
           Are you sure you want to remove <strong>${esc(member.full_name || member.email)}</strong> from your team?
         </p>
-        <p style="font-size:0.8rem; color:var(--text-muted); background:var(--color-danger-bg); border:1px solid #fecaca; padding:10px 12px; border-radius:6px; margin-bottom:18px;">
+        <p style="font-size:0.8rem; color:var(--text-muted); background:var(--color-danger-bg); border:1px solid var(--color-danger-border); padding:10px 12px; border-radius:6px; margin-bottom:18px;">
           This revokes their POS and back office access immediately. Past sales recorded under this employee stay intact for audit accuracy.
         </p>
         <div style="display:flex; gap:10px; justify-content:flex-end;">
           <button type="button" class="btn btn-outline" id="btn-cancel-emp-del">Cancel</button>
-          <button type="submit" class="btn" style="background:var(--color-danger); color:#fff;">Delete employee</button>
+          <button type="submit" class="btn btn-danger">Delete employee</button>
         </div>
       </form>
     `,
@@ -316,7 +316,7 @@ async function mountList(container) {
           if (pinSet === null) return '<span style="color:var(--text-subtle);">-</span>';
           return pinSet.has(m.id)
             ? '<span class="badge badge-teal">PIN set</span>'
-            : '<span class="badge" style="background:#fef3c7; color:#b45309; border-color:#fde68a;">No PIN</span>';
+            : '<span class="badge" style="background:var(--color-warning-bg); color:var(--color-warning-text); border-color:var(--color-warning-border);">No PIN</span>';
         }
         case 'commission':
           return `${Number(m.commission_rate || 0)}%`;

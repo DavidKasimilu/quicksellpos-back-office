@@ -270,7 +270,7 @@ export async function renderPosDevicesPane(target, ctx, preset = {}) {
               <td><strong>${esc(t.name)}</strong>
                   <span class="st-subtext">${linked
                     ? `Linked${t.name_source === 'device' ? ' &middot; named on the device' : ''}${t.app_version ? ` &middot; v${esc(t.app_version)}` : ''}`
-                    : '<span style="color:#d97706;">Waiting for the device to enter the key</span>'}</span></td>
+                    : '<span style="color:var(--color-warning);">Waiting for the device to enter the key</span>'}</span></td>
               <td><span class="st-key"><code>${esc(t.pos_key)}</code>
                   <button type="button" class="st-copy" data-copy="${esc(t.pos_key)}" title="Copy key"><i data-lucide="copy"></i></button></span></td>
               <td>${esc(PLATFORMS[t.platform] || t.platform)}</td>
