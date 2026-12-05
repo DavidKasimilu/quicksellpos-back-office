@@ -1,0 +1,770 @@
+:root {
+  --sidebar-width: 68px;
+  --topbar-height: 64px;
+  --drawer-width: 380px;
+  --subnav-width: 270px;
+  --z-sidebar: 30;
+  --z-subnav: 35;
+  --z-topbar: 20;
+  --z-drawer: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --transition-fast: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-smooth: 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-main);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* App Viewport Container */
+.app-shell {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+  position: relative;
+}
+
+/* ==========================================================================
+   Sidebar Navigation Rail
+   ========================================================================== */
+.sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--sidebar-width);
+  height: 100vh;
+  background: var(--bg-card);
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+  z-index: var(--z-sidebar);
+  flex-shrink: 0;
+  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.08);
+  transition: transform var(--transition-smooth);
+}
+
+.sidebar.collapsed {
+  transform: translateX(-100%);
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+}
+
+.nav-icon-link, .nav-icon-btn {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--text-muted);
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.nav-icon-link:hover, .nav-icon-btn:hover {
+  background: var(--teal-50);
+  color: var(--teal-600);
+}
+
+.nav-icon-link.active {
+  background: var(--teal-600);
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
+}
+
+.sidebar-top, .sidebar-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+svg.lucide, i[data-lucide] {
+  width: 20px;
+  height: 20px;
+  display: inline-block;
+  vertical-align: middle;
+  stroke-width: 2;
+}
+
+/* ==========================================================================
+   Dynamic Submenu Flyout Panel
+   ========================================================================== */
+.subnav-flyout-panel {
+  position: fixed;
+  left: calc(var(--sidebar-width) + 12px);
+  top: 16px;
+  width: var(--subnav-width);
+  max-height: calc(100vh - 32px);
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  z-index: var(--z-subnav);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 0;
+  transition: transform var(--transition-smooth), opacity var(--transition-fast);
+}
+
+.sidebar.collapsed ~ .subnav-flyout-panel {
+  left: 12px;
+}
+
+.subnav-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.subnav-dropdown-content {
+  display: flex;
+  flex-direction: column;
+  background-color: #fafafa;
+  padding: 4px 0;
+  max-height: min(210px, calc(100vh - 120px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.subnav-flyout-panel::-webkit-scrollbar,
+.subnav-dropdown-content::-webkit-scrollbar,
+.subnav-group::-webkit-scrollbar {
+  width: 6px;
+}
+
+.subnav-flyout-panel::-webkit-scrollbar-track,
+.subnav-dropdown-content::-webkit-scrollbar-track,
+.subnav-group::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 8px;
+}
+
+.subnav-flyout-panel::-webkit-scrollbar-thumb,
+.subnav-dropdown-content::-webkit-scrollbar-thumb,
+.subnav-group::-webkit-scrollbar-thumb {
+  background: var(--teal-600, #0d9488);
+  border-radius: 8px;
+}
+
+.subnav-flyout-panel::-webkit-scrollbar-thumb:hover,
+.subnav-dropdown-content::-webkit-scrollbar-thumb:hover,
+.subnav-group::-webkit-scrollbar-thumb:hover {
+  background: var(--teal-700, #0f766e);
+}
+
+.subnav-flyout-panel.hidden,
+.subnav-group.hidden,
+.subnav-dropdown-content.hidden {
+  display: none !important;
+}
+
+.subnav-header {
+  padding: 8px 16px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 4px;
+}
+
+.subnav-item {
+  display: block;
+  padding: 10px 16px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-main);
+  text-decoration: none;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.subnav-item:hover, .subnav-item.active {
+  background-color: var(--teal-50);
+  color: var(--teal-600);
+  font-weight: 600;
+}
+
+.subnav-dropdown-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: var(--teal-700);
+  background-color: var(--bg-canvas);
+  cursor: pointer;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  margin-top: 6px;
+  transition: background-color var(--transition-fast);
+}
+
+.subnav-dropdown-toggle:hover {
+  background-color: var(--teal-50);
+}
+
+.subnav-dropdown-toggle .dropdown-icon {
+  width: 16px;
+  height: 16px;
+  transition: transform var(--transition-fast);
+}
+
+.subnav-dropdown-toggle.open .dropdown-icon {
+  transform: rotate(180deg);
+}
+
+.subnav-subitem {
+  display: block;
+  padding: 8px 16px 8px 28px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.subnav-subitem:hover, .subnav-subitem.active {
+  background-color: var(--teal-50);
+  color: var(--teal-600);
+  font-weight: 600;
+}
+
+.subnav-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.25);
+  z-index: calc(var(--z-subnav) - 1);
+}
+
+.subnav-backdrop.hidden {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Main Content Workspace & Header Alignment
+   ========================================================================== */
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+  background-color: var(--bg-canvas);
+  margin-left: var(--sidebar-width);
+  width: calc(100vw - var(--sidebar-width));
+  transition: margin-left var(--transition-smooth), width var(--transition-smooth);
+}
+
+.main-content.expanded {
+  margin-left: 0;
+  width: 100vw;
+}
+
+/* Standardized Top Bar Navigation (Strict 64px Height) */
+.top-bar {
+  height: var(--topbar-height);
+  max-height: var(--topbar-height);
+  padding: 0 20px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: var(--z-topbar);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.top-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.top-bar-left h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.top-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.mobile-nav-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  color: var(--text-main);
+  transition: background-color var(--transition-fast);
+}
+
+.mobile-nav-toggle:hover {
+  background: var(--teal-50);
+  color: var(--teal-600);
+}
+
+/* Strict Inline Date Controls Layout */
+.date-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.date-controls .date-chip {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-main);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.date-controls .date-chip.active {
+  background: var(--teal-50);
+  color: var(--teal-600);
+  border-color: var(--teal-600);
+  font-weight: 600;
+}
+
+/* Constrained Select Control Width */
+.date-controls select, select.form-select-sm {
+  height: 32px;
+  width: auto;
+  max-width: 130px;
+  padding: 0 24px 0 8px;
+  font-size: 0.8rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-main);
+  outline: none;
+}
+
+.date-range-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+}
+
+.date-range-wrap input[type="date"] {
+  height: 24px;
+  border: none;
+  background: transparent;
+  font-size: 0.775rem;
+  color: var(--text-main);
+  outline: none;
+  width: 110px;
+}
+
+.date-picker-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  position: relative;
+}
+
+.date-picker-wrap input[type="date"] {
+  height: 24px;
+  border: none;
+  background: transparent;
+  font-size: 0.775rem;
+  color: var(--text-main);
+  outline: none;
+  width: 110px;
+}
+
+.date-picker-wrap .icon-inline {
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.profile-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  background: var(--bg-canvas);
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+  font-size: 0.775rem;
+  flex-shrink: 0;
+}
+
+.user-role-tag {
+  background: var(--teal-600);
+  color: #fff;
+  padding: 2px 6px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.7rem;
+}
+
+.user-email-tag {
+  color: var(--text-muted);
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.viewport-area {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 24px;
+  padding-bottom: 96px;
+  position: relative;
+}
+
+/* ==========================================================================
+   Grids & Analytics
+   ========================================================================== */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.kpi-split-values {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+.separator-v {
+  width: 1px;
+  height: 36px;
+  background: var(--border-subtle);
+}
+
+.dashboard-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 20px;
+}
+
+/* ==========================================================================
+   Slide-over Drawers
+   ========================================================================== */
+.drawer-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: var(--drawer-width);
+  height: 100vh;
+  background: var(--bg-card);
+  border-left: 1px solid var(--border-subtle);
+  box-shadow: -6px 0 24px rgba(0, 0, 0, 0.06);
+  z-index: var(--z-drawer);
+  transition: transform var(--transition-smooth);
+}
+
+.drawer-panel.hidden {
+  transform: translateX(100%);
+  display: block !important;
+}
+
+.drawer-content {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.drawer-header {
+  padding: 18px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.drawer-form {
+  padding: 24px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.form-section {
+  margin-bottom: 24px;
+}
+
+.form-section h4 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 4px;
+}
+
+/* ==========================================================================
+   Overlays & Modals
+   ========================================================================== */
+.auth-wrapper {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at top right, var(--teal-50), var(--bg-canvas));
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.auth-wrapper.hidden, .modal-backdrop.hidden, .hidden {
+  display: none !important;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(3px);
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.modal-backdrop .auth-card {
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+/* ==========================================================================
+   Mobile & Tablet Responsiveness (< 768px)
+   ========================================================================== */
+@media (max-width: 768px) {
+  :root {
+    --drawer-width: 100vw;
+    --subnav-width: 250px;
+  }
+
+  .main-content {
+    width: 100vw;
+    margin-left: 0;
+  }
+
+  .subnav-flyout-panel {
+    left: 12px;
+    width: calc(100vw - 24px);
+    max-height: calc(100vh - 70px);
+  }
+
+  .top-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px 16px;
+    gap: 12px;
+    height: auto;
+    max-height: none;
+  }
+
+  .top-bar-left,
+  .top-bar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .date-controls {
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .profile-summary {
+    display: none;
+  }
+
+  .viewport-area {
+    padding: 16px;
+    padding-bottom: 110px;
+  }
+
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-charts-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .drawer-panel {
+    width: 100vw;
+  }
+
+  .chart-box {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .data-table {
+    min-width: 600px;
+  }
+}
+
+/* ==========================================================================
+   Hover badges (tooltips) for the sidebar icons
+   Use data-tooltip="Text" on any sidebar icon.
+   ========================================================================== */
+.sidebar [data-tooltip] {
+  position: relative;
+}
+
+.sidebar [data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translate(-4px, -50%);
+  background: #1e293b;
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  padding: 9px 14px;
+  border-radius: 8px;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--transition-fast), transform var(--transition-fast), visibility var(--transition-fast);
+  z-index: calc(var(--z-subnav) + 10);
+}
+
+/* little arrow pointing at the icon */
+.sidebar [data-tooltip]::before {
+  content: '';
+  position: absolute;
+  left: calc(100% + 6px);
+  top: 50%;
+  transform: translate(-4px, -50%);
+  border: 6px solid transparent;
+  border-right-color: #1e293b;
+  border-left-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--transition-fast), transform var(--transition-fast), visibility var(--transition-fast);
+  z-index: calc(var(--z-subnav) + 10);
+}
+
+.sidebar [data-tooltip]:hover::after,
+.sidebar [data-tooltip]:hover::before,
+.sidebar [data-tooltip]:focus-visible::after,
+.sidebar [data-tooltip]:focus-visible::before {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+}
+
+/* no badges while a flyout menu is open (it would sit behind the panel) and on touch screens */
+body:has(#subnav-flyout:not(.hidden)) .sidebar [data-tooltip]::after,
+body:has(#subnav-flyout:not(.hidden)) .sidebar [data-tooltip]::before {
+  display: none;
+}
+
+@media (hover: none) {
+  .sidebar [data-tooltip]::after,
+  .sidebar [data-tooltip]::before {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Computers (mouse + wide screen): the icon menu is always visible, no burger button.
+   Phones and tablets keep the burger menu exactly as before.
+   ========================================================================== */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .sidebar,
+  .sidebar.collapsed {
+    transform: none;
+  }
+
+  .main-content,
+  .main-content.expanded {
+    margin-left: var(--sidebar-width);
+    width: calc(100vw - var(--sidebar-width));
+  }
+
+  .sidebar.collapsed ~ .subnav-flyout-panel {
+    left: calc(var(--sidebar-width) + 12px);
+  }
+
+  #btn-toggle-sidebar {
+    display: none !important;
+  }
+}

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickSell POS | Backoffice Portal</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Core Stylesheets -->
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body class="theme-light">
+
+  <!-- ========================================================================= -->
+  <!-- 1. AUTHENTICATION SCREENS (Overlays)                                      -->
+  <!-- ========================================================================= -->
+  <div id="auth-container" class="auth-wrapper hidden">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="brand-logo">
+          <i data-lucide="store" class="icon-brand"></i>
+          <h1>QuickSell<span>POS</span></h1>
+        </div>
+        <p id="auth-subtitle">Sign in to access your backoffice terminal</p>
+      </div>
+
+      <!-- Sign In View -->
+      <form id="form-login" class="auth-form">
+        <div class="form-group">
+          <label for="login-email">Email Address</label>
+          <div class="input-icon-wrap">
+            <i data-lucide="mail"></i>
+            <input type="email" id="login-email" required placeholder="name@company.com" autocomplete="email" />
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="label-row">
+            <label for="login-password">Password</label>
+            <a href="#" id="link-goto-forgot" class="text-link">Forgot password?</a>
+          </div>
+          <div class="input-icon-wrap">
+            <i data-lucide="lock"></i>
+            <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-teal-primary btn-block">Sign In</button>
+        <p class="auth-switch">Don't have an account? <a href="#" id="link-goto-register">Create one</a></p>
+      </form>
+
+      <!-- Registration View -->
+      <form id="form-register" class="auth-form hidden">
+        <div class="form-group">
+          <label for="reg-fullname">Owner / Full Name</label>
+          <div class="input-icon-wrap">
+            <i data-lucide="user"></i>
+            <input type="text" id="reg-fullname" placeholder="e.g. David Kasimilu" required autocomplete="name" />
+          </div>
+        </div>
+
+        <div class="form-row" style="display:flex; gap:12px;">
+          <div class="form-group" style="flex:1;">
+            <label for="reg-business-name">Business Name</label>
+            <div class="input-icon-wrap">
+              <i data-lucide="store"></i>
+              <input type="text" id="reg-business-name" placeholder="Store or Company name" required />
+            </div>
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label for="reg-business-type">Business Type</label>
+            <select id="reg-business-type" required>
+              <option value="retail">Retail Store</option>
+              <option value="supermarket">Supermarket / Grocery</option>
+              <option value="restaurant">Restaurant / Fast Food</option>
+              <option value="cafe">Cafe / Bakery</option>
+              <option value="pharmacy">Chemist / Pharmacy</option>
+              <option value="electronics">Electronics / Hardware</option>
+              <option value="services">Services / Salon</option>
+              <option value="other">Other Business</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row" style="display:flex; gap:12px;">
+          <div class="form-group" style="flex:1;">
+            <label for="reg-phone">Phone Number</label>
+            <div class="input-icon-wrap">
+              <i data-lucide="phone"></i>
+              <input type="tel" id="reg-phone" placeholder="e.g. +254 7..." required autocomplete="tel" />
+            </div>
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label for="reg-country">Country</label>
+            <select id="reg-country" required>
+              <option value="Kenya" selected>Kenya</option>
+              <option value="Tanzania">Tanzania</option>
+              <option value="Uganda">Uganda</option>
+              <option value="Rwanda">Rwanda</option>
+              <option value="Nigeria">Nigeria</option>
+              <option value="South Africa">South Africa</option>
+              <option value="United Kingdom">United Kingdom</option>
+              <option value="United States">United States</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-email">Account Email</label>
+          <div class="input-icon-wrap">
+            <i data-lucide="mail"></i>
+            <input type="email" id="reg-email" placeholder="name@business.com" required autocomplete="email" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="reg-password">Security Password</label>
+          <div class="input-icon-wrap">
+            <i data-lucide="lock"></i>
+            <input type="password" id="reg-password" placeholder="Min. 8 characters" required autocomplete="new-password" minlength="8" />
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-teal-primary btn-block">
+          Register Store & Send OTP
+        </button>
+
+        <p class="auth-switch">
+          Already registered? 
+          <a href="#" class="text-link" id="link-goto-login-1">Sign in</a>
+        </p>
+      </form>
+
+      <!-- OTP Verification View (8 Digits) -->
+      <form id="form-otp" class="auth-form hidden">
+        <div class="otp-notice">
+          <i data-lucide="shield-check" class="text-teal"></i>
+          <p>We've sent an 8-digit code to <strong id="otp-target-email"></strong></p>
+        </div>
+        <div class="form-group">
+          <label for="otp-code">Enter 8-Digit OTP</label>
+          <input type="text" id="otp-code" maxlength="8" pattern="[0-9]{8}" inputmode="numeric" 
+                 class="otp-input" placeholder="00000000" required />
+        </div>
+        <button type="submit" class="btn btn-teal-primary btn-block">Verify Code</button>
+        <button type="button" id="btn-cancel-otp" class="btn btn-outline btn-block mt-2">Back</button>
+      </form>
+
+      <!-- Forgot Password View -->
+      <form id="form-forgot" class="auth-form hidden">
+        <div class="form-group">
+          <label for="forgot-email">Account Email</label>
+          <div class="input-icon-wrap">
+            <i data-lucide="mail"></i>
+            <input type="email" id="forgot-email" required placeholder="name@company.com" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-teal-primary btn-block">Send Reset Code</button>
+        <p class="auth-switch"><a href="#" id="link-goto-login-2">Return to login</a></p>
+      </form>
+
+      <!-- New Password Reset View (8 Digits OTP) -->
+      <form id="form-reset-password" class="auth-form hidden">
+        <div class="form-group">
+          <label for="reset-otp">8-Digit Code</label>
+          <input type="text" id="reset-otp" maxlength="8" pattern="[0-9]{8}" inputmode="numeric" class="otp-input" placeholder="00000000" required />
+        </div>
+        <div class="form-group">
+          <label for="reset-new-password">New Password</label>
+          <div class="input-icon-wrap">
+            <i data-lucide="lock"></i>
+            <input type="password" id="reset-new-password" required minlength="8" placeholder="New secure password" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-teal-primary btn-block">Set New Password</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- 2. MAIN APPLICATION WORKSPACE                                             -->
+  <!-- ========================================================================= -->
+  <div id="app-container" class="app-shell">
+    
+    <!-- Left Navigation Rail Bar -->
+    <aside class="sidebar" id="main-sidebar">
+      <div class="sidebar-top">
+        <button class="nav-icon-btn profile-trigger" id="btn-open-profile" data-tooltip="My profile" aria-label="My profile">
+          <i data-lucide="circle-user-round"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="#dashboard" class="nav-icon-link active" data-nav="dashboard" data-tooltip="Dashboard" aria-label="Dashboard">
+          <i data-lucide="layout-dashboard"></i>
+        </a>
+        <button class="nav-icon-link" data-menu-trigger="sales" data-tooltip="Sales" aria-label="Sales">
+          <i data-lucide="receipt"></i>
+        </button>
+        <button class="nav-icon-link" data-menu-trigger="products" data-tooltip="Products &amp; catalog" aria-label="Products and catalog">
+          <i data-lucide="package"></i>
+        </button>
+        <button class="nav-icon-link" data-menu-trigger="inventory" data-tooltip="Inventory &amp; stock" aria-label="Inventory and stock">
+          <i data-lucide="boxes"></i>
+        </button>
+        <button class="nav-icon-link" data-menu-trigger="customers" data-tooltip="Customers &amp; debts" aria-label="Customers and debts">
+          <i data-lucide="users"></i>
+        </button>
+        <button class="nav-icon-link" data-menu-trigger="discounts" data-tooltip="Discounts &amp; pricing" aria-label="Discounts and pricing">
+          <i data-lucide="tag"></i>
+        </button>
+        <button class="nav-icon-link" data-menu-trigger="employees" data-tooltip="Employees &amp; staff" aria-label="Employees and staff">
+          <i data-lucide="users-round"></i>
+        </button>
+        <a href="#settings?section=shops" class="nav-icon-link" data-nav="settings" data-tooltip="Settings" aria-label="Settings">
+          <i data-lucide="sliders-horizontal"></i>
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <button class="nav-icon-btn text-danger" id="btn-logout" data-tooltip="Sign out" aria-label="Sign out">
+          <i data-lucide="log-out"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Submenu Flyout Menu Panel -->
+    <div id="subnav-flyout" class="subnav-flyout-panel hidden">
+      
+      <!-- 1. SALES MANAGEMENT GROUP -->
+      <div class="subnav-group hidden" data-flyout-parent="sales">
+        <div class="subnav-header">Sales Management</div>
+        <a href="#sales-summary?tab=sales-summary" class="subnav-item" data-nav="sales-summary">Sales Summary</a>
+        <a href="#sales-summary?tab=receipts" class="subnav-item" data-nav="sales-summary">Receipts</a>
+        <a href="#sales-summary?tab=refunds" class="subnav-item" data-nav="sales-summary">Refunds</a>
+        <a href="#sales-summary?tab=sales-by-product" class="subnav-item" data-nav="sales-summary">Sales by product</a>
+        <a href="#sales-summary?tab=sales-by-category" class="subnav-item" data-nav="sales-summary">Sales by category</a>
+        <a href="#sales-summary?tab=sales-by-discount" class="subnav-item" data-nav="sales-summary">Sales by discount</a>
+        <a href="#sales-summary?tab=sales-by-payment-type" class="subnav-item" data-nav="sales-summary">Sales by payment type</a>
+        <a href="#sales-summary?tab=taxes" class="subnav-item" data-nav="sales-summary">Taxes</a>
+        <a href="#sales-summary?tab=charges" class="subnav-item" data-nav="sales-summary">Charges</a>
+        <a href="#shifts" class="subnav-item" data-nav="shifts">Shifts</a>
+        
+        <div class="subnav-dropdown-toggle" data-dropdown-trigger="advanced-sales-report">
+          <span>Advanced Sales Report</span>
+          <i data-lucide="chevron-down" class="dropdown-icon"></i>
+        </div>
+        <div class="subnav-dropdown-content hidden" data-dropdown-content="advanced-sales-report">
+          <a href="#sales-summary?tab=product-wise-receipts" class="subnav-subitem">Product wise receipts</a>
+          <a href="#sales-summary?tab=sales-by-trends" class="subnav-subitem">Sales by trends</a>
+          <a href="#sales-summary?tab=deleted-receipts" class="subnav-subitem">Deleted receipts</a>
+          <a href="#sales-summary?tab=order-type-wise-sales" class="subnav-subitem">Order type wise sales</a>
+          <a href="#sales-summary?tab=product-wise-tax" class="subnav-subitem">Product wise tax</a>
+          <a href="#sales-summary?tab=manual-receipts" class="subnav-subitem">Manual Receipts</a>
+          <a href="#sales-summary?tab=sales-by-orders" class="subnav-subitem">Sales by orders</a>
+          <a href="#sales-summary?tab=product-wise-orders" class="subnav-subitem">Product wise orders</a>
+          <a href="#sales-summary?tab=sales-by-modifiers" class="subnav-subitem">Sales by modifiers</a>
+          <a href="#sales-summary?tab=product-sales-by-other-staff" class="subnav-subitem">Product sales by other staff</a>
+          <a href="#sales-summary?tab=ecommerce-sales" class="subnav-subitem">Ecommerce sales</a>
+        </div>
+
+        <div class="subnav-dropdown-toggle" data-dropdown-trigger="suspicious-reports">
+          <span>Suspicious Reports</span>
+          <i data-lucide="chevron-down" class="dropdown-icon"></i>
+        </div>
+        <div class="subnav-dropdown-content hidden" data-dropdown-content="suspicious-reports">
+          <a href="#sales-summary?tab=product-wise-deleted-receipts" class="subnav-subitem">Product wise deleted receipts</a>
+          <a href="#sales-summary?tab=refund-and-credit-notes" class="subnav-subitem">Refund and credit notes</a>
+          <a href="#sales-summary?tab=deleted-products-in-open-orders" class="subnav-subitem">Deleted products in open orders</a>
+        </div>
+      </div>
+
+      <!-- 2. PRODUCT CATALOG GROUP -->
+      <div class="subnav-group hidden" data-flyout-parent="products">
+        <div class="subnav-header">Product Catalog</div>
+        <a href="#products" class="subnav-item" data-nav="products">Products</a>
+        <a href="#categories" class="subnav-item" data-nav="categories">Categories</a>
+        <a href="#modifiers" class="subnav-item" data-nav="modifiers">Modifiers</a>
+        <a href="#measurements" class="subnav-item" data-nav="measurements">Measurements</a>
+        
+        <div class="subnav-dropdown-toggle" data-dropdown-trigger="products-more">
+          <span>More</span>
+          <i data-lucide="chevron-down" class="dropdown-icon"></i>
+        </div>
+        <div class="subnav-dropdown-content hidden" data-dropdown-content="products-more">
+          <a href="#deleted-items" class="subnav-subitem" data-nav="deleted-items">Deleted Items</a>
+        </div>
+      </div>
+
+      <!-- 3. INVENTORY MANAGEMENT GROUP -->
+      <div class="subnav-group hidden" data-flyout-parent="inventory">
+        <div class="subnav-header">Inventory Management</div>
+        <a href="#available-inventory" class="subnav-item" data-nav="available-inventory">Available inventory</a>
+        <a href="#purchase-orders" class="subnav-item" data-nav="purchase-orders">Purchase orders (PO)</a>
+        <a href="#goods-received-note" class="subnav-item" data-nav="goods-received-note">Goods received note (GRN)</a>
+        <a href="#purchase-return-note" class="subnav-item" data-nav="purchase-return-note">Purchase return note (PRN)</a>
+        <a href="#stock-adjustments" class="subnav-item" data-nav="stock-adjustments">Stock adjustments (SA)</a>
+        <a href="#transfer-of-goods" class="subnav-item" data-nav="transfer-of-goods">Transfer of goods (TOG)</a>
+        <a href="#inventory-counts" class="subnav-item" data-nav="inventory-counts">Inventory counts</a>
+        <a href="#productions" class="subnav-item" data-nav="productions">Productions</a>
+        <a href="#suppliers" class="subnav-item" data-nav="suppliers">Suppliers</a>
+        <a href="#supplier-credit-management" class="subnav-item" data-nav="supplier-credit-management">Supplier credit management</a>
+        <a href="#inventory-history-report" class="subnav-item" data-nav="inventory-history-report">Inventory history report</a>
+        <a href="#inventory-expiry-report" class="subnav-item" data-nav="inventory-expiry-report">Inventory expiry report</a>
+        <a href="#inventory-valuation-report" class="subnav-item" data-nav="inventory-valuation-report">Inventory valuation report</a>
+        <a href="#inventory-summary-report" class="subnav-item" data-nav="inventory-summary-report">Inventory summary report</a>
+        <a href="#backdate-inventory-report" class="subnav-item" data-nav="backdate-inventory-report">Backdate inventory report</a>
+        <a href="#supplier-credit-settlements-report" class="subnav-item" data-nav="supplier-credit-settlements-report">Supplier credit settlements report</a>
+      </div>
+
+      <!-- 4. CUSTOMERS GROUP -->
+      <div class="subnav-group hidden" data-flyout-parent="customers">
+        <div class="subnav-header">Customers</div>
+        <a href="#customers" class="subnav-item" data-nav="customers">Customers</a>
+        <a href="#loyalty" class="subnav-item" data-nav="loyalty">Loyalty</a>
+        <a href="#debtor-management" class="subnav-item" data-nav="debtor-management">Debtor management</a>
+        <a href="#debtor" class="subnav-item" data-nav="debtor">Debtor</a>
+        <a href="#credit-settlements" class="subnav-item" data-nav="credit-settlements">Credit settlements</a>
+        <a href="#settlement-by-payment-types" class="subnav-item" data-nav="settlement-by-payment-types">Settlement by payment types</a>
+      </div>
+
+      <!-- 5. DISCOUNTS & PRICING GROUP -->
+      <div class="subnav-group hidden" data-flyout-parent="discounts">
+        <div class="subnav-header">Discounts & Pricing</div>
+        <a href="#discount-plans" class="subnav-item" data-nav="discount-plans">Discount plans</a>
+        <a href="#pricing-plans" class="subnav-item" data-nav="pricing-plans">Pricing plans</a>
+        <a href="#price-change" class="subnav-item" data-nav="price-change">Price change</a>
+      </div>
+
+      <!-- 6. EMPLOYEES GROUP -->
+      <div class="subnav-group hidden" data-flyout-parent="employees">
+        <div class="subnav-header">Employees</div>
+        <a href="#employees" class="subnav-item" data-nav="employees">Employees</a>
+        <a href="#access-rights" class="subnav-item" data-nav="access-rights">Roles &amp; permissions</a>
+        <div style="height:1px; background:var(--border-subtle); margin:6px 12px;"></div>
+        <a href="#other-staff" class="subnav-item" data-nav="other-staff">Service staff</a>
+        <a href="#staff-commissions" class="subnav-item" data-nav="staff-commissions">Service staff commissions</a>
+        <div style="height:1px; background:var(--border-subtle); margin:6px 12px;"></div>
+        <a href="#access-logs" class="subnav-item" data-nav="access-logs">Access logs</a>
+      </div>
+
+      <!-- 7. SYSTEM & STORE SETUP GROUP -->
+
+
+    </div>
+
+    <!-- Submenu Backdrop -->
+    <div id="subnav-backdrop" class="subnav-backdrop hidden"></div>
+
+    <!-- App Body -->
+    <div class="main-content">
+      
+      <!-- Top Action Bar -->
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <button class="btn-icon mobile-nav-toggle" id="btn-toggle-sidebar" title="Toggle Navigation">
+            <i data-lucide="menu"></i>
+          </button>
+          <h2 id="current-view-title">Dashboard</h2>
+          <span class="badge badge-teal" id="badge-active-shop">Main Store</span>
+        </div>
+
+        <div class="top-bar-right">
+          <!-- Compact Single-Row Date Filter Controls -->
+          <div class="date-controls" id="dashboard-date-controls"></div>
+          
+          <div class="profile-summary" id="top-user-pill">
+            <span class="user-role-tag" id="user-role-label">ADMIN</span>
+            <span class="user-email-tag" id="user-email-label">...</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- View Injection Container -->
+      <main id="app-viewport" class="viewport-area"></main>
+    </div>
+  </div>
+
+  <!-- Profile Settings Drawer -->
+  <aside id="drawer-profile" class="drawer-panel hidden">
+    <div class="drawer-content">
+      <div class="drawer-header">
+        <h3>User Profile & Preferences</h3>
+        <button class="btn-icon" id="btn-close-profile" title="Close Panel">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <form id="form-profile-update" class="drawer-form">
+        <div class="form-section">
+          <h4>Account Details</h4>
+          <div class="form-group">
+            <label for="profile-email">Email Address</label>
+            <input type="email" id="profile-email" readonly class="input-disabled" />
+          </div>
+          <div class="form-group">
+            <label for="profile-fullname">Full Name</label>
+            <input type="text" id="profile-fullname" required />
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h4>Regional & Currency Setup</h4>
+          
+          <div class="form-row" style="display:flex; gap:12px;">
+            <div class="form-group" style="flex:1;">
+              <label for="profile-country">Country</label>
+              <select id="profile-country" required>
+                <option value="Kenya">Kenya</option>
+                <option value="Tanzania">Tanzania</option>
+                <option value="Uganda">Uganda</option>
+                <option value="Rwanda">Rwanda</option>
+                <option value="Nigeria">Nigeria</option>
+                <option value="South Africa">South Africa</option>
+                <option value="United Kingdom">United Kingdom</option>
+                <option value="United States">United States</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="flex:1;">
+              <label for="profile-phone-code">Phone Country Code</label>
+              <input type="text" id="profile-phone-code" placeholder="+254" required pattern="\+[0-9]{1,4}" title="Use the format +254" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="profile-phone">Phone Number</label>
+            <input type="tel" id="profile-phone" placeholder="712345678" inputmode="numeric" pattern="[0-9 ]{6,15}" title="Digits only, without the country code" />
+          </div>
+
+          <div class="form-group">
+            <label for="profile-currency">Store Currency</label>
+            <select id="profile-currency" required>
+              <option value="KES">KES - Kenyan Shilling</option>
+              <option value="TZS">TZS - Tanzanian Shilling</option>
+              <option value="UGX">UGX - Ugandan Shilling</option>
+              <option value="RWF">RWF - Rwandan Franc</option>
+              <option value="NGN">NGN - Nigerian Naira</option>
+              <option value="ZAR">ZAR - South African Rand</option>
+              <option value="GBP">GBP - British Pound</option>
+              <option value="USD">USD - US Dollar</option>
+            </select>
+            <small id="profile-currency-hint" style="display:block; margin-top:6px; color:var(--text-muted);"></small>
+          </div>
+
+          <div class="form-group">
+            <label for="profile-timezone">Timezone</label>
+            <select id="profile-timezone">
+              <option value="Africa/Nairobi" selected>Africa/Nairobi (UTC+3)</option>
+              <option value="Africa/Dar_es_Salaam">Africa/Dar_es_Salaam (UTC+3)</option>
+              <option value="Africa/Kampala">Africa/Kampala (UTC+3)</option>
+              <option value="UTC">UTC Universal Time</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h4>Security</h4>
+          <div class="form-group">
+            <label for="profile-new-password">Change Password</label>
+            <input type="password" id="profile-new-password" minlength="8" placeholder="Enter new password (min. 8 chars)" />
+          </div>
+        </div>
+
+        <div class="drawer-actions">
+          <button type="submit" class="btn btn-teal-primary btn-block">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Global Containers -->
+  <div id="global-modal" class="modal-backdrop hidden"></div>
+  <div id="toast-container" class="toast-stack"></div>
+
+  <!-- Bootstrapping -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
