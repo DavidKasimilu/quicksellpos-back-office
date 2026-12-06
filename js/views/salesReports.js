@@ -1,3 +1,4 @@
+import { emptyState, errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -78,8 +79,8 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
             </select>
           </div>
 
-          <button id="btn-apply-sales-filter" class="btn btn-teal-primary" style="margin-top: 18px; padding: 6px 14px; font-size: 0.8125rem;">
-            <i data-lucide="filter" style="width: 14px; height: 14px; margin-right: 4px;"></i> Apply Filter
+          <button id="btn-apply-sales-filter" class="btn btn-primary" style="margin-top: 18px; padding: 6px 14px; font-size: 0.8125rem;">
+            <i data-lucide="filter"></i> Apply Filter
           </button>
         </div>
 
@@ -98,10 +99,10 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
       <!-- Global Export Action Buttons -->
       <div style="display: flex; align-items: center; gap: 8px;">
         <button id="btn-export-csv" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.8125rem;">
-          <i data-lucide="file-spreadsheet" style="width: 14px; height: 14px; margin-right: 4px;"></i> Export CSV
+          <i data-lucide="file-spreadsheet"></i> Export CSV
         </button>
         <button id="btn-export-pdf" class="btn btn-outline" style="padding: 6px 12px; font-size: 0.8125rem;">
-          <i data-lucide="printer" style="width: 14px; height: 14px; margin-right: 4px;"></i> Export / Print PDF
+          <i data-lucide="printer"></i> Export / Print PDF
         </button>
         <div id="sales-action-container"></div>
       </div>
@@ -111,7 +112,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
     <div id="sales-chart-container"></div>
 
     <!-- Main Table Data Area -->
-    <div class="chart-box" style="padding: 0;">
+    <div class="chart-box flush">
       <div id="sales-table-content"></div>
     </div>
   `;
@@ -187,7 +188,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     actionArea.innerHTML = '';
     chartArea.innerHTML = '';
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Loading ${activeTab.replace(/-/g, ' ')}...</p>`;
+    tableArea.innerHTML = loadingState(`Loading ${activeTab.replace(/-/g, ' ')}...`);
 
     switch (activeTab) {
       case 'sales-summary':
@@ -238,8 +239,8 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
       case 'shifts':
         currentReportTitle = 'Cashier Shift Audit Log';
         actionArea.innerHTML = `
-          <button class="btn btn-teal-primary" id="btn-open-shift">
-            <i data-lucide="key-round" style="width:16px; height:16px; margin-right:6px;"></i> Start / Close Shift
+          <button class="btn btn-primary" id="btn-open-shift">
+            <i data-lucide="key-round"></i> Start / Close Shift
           </button>
         `;
         document.getElementById('btn-open-shift').onclick = () => openStartCloseModal({ onDone: () => loadView() });
@@ -349,7 +350,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data: orders, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -407,7 +408,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data: orders, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -444,7 +445,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data: refunds, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -480,7 +481,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -521,7 +522,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -561,7 +562,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data: orders, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -593,7 +594,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -629,7 +630,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data: orders, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -659,7 +660,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data: charges, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -688,7 +689,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -720,7 +721,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data: orders, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -750,7 +751,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -782,7 +783,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -818,7 +819,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -855,7 +856,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -884,7 +885,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
   }
 
   async function renderSalesByModifiers(target, chartTarget) {
-    target.innerHTML = `<p style="padding:24px; color:var(--text-muted);">No modifier item orders recorded in selected period.</p>`;
+    target.innerHTML = emptyState({ icon: 'inbox', title: `No modifier item orders recorded in selected period.` });
   }
 
   async function renderAuxiliaryStaffSales(target, chartTarget) {
@@ -893,7 +894,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--text-muted);">No sales mapped to auxiliary staff for this range.</p>`;
+      target.innerHTML = emptyState({ icon: 'inbox', title: `No sales mapped to auxiliary staff for this range.` });
       return;
     }
 
@@ -921,7 +922,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -953,7 +954,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -968,7 +969,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
     renderDataTable({
       targetId: 'sales-table-content',
       columns: [
-        { label: 'Deleted Item', key: 'product_name', render: (p) => `<strong style="color:var(--color-danger);">${p}</strong>` },
+        { label: 'Deleted Item', key: 'product_name', render: (p) => `<strong class="text-danger">${p}</strong>` },
         { label: 'Qty', key: 'quantity' },
         { label: 'Removed By', key: 'removed_by_user', render: (p) => p?.full_name || 'Staff' },
         { label: 'Reason', key: 'reason' },
@@ -984,7 +985,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -1014,7 +1015,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -1030,7 +1031,7 @@ export async function mount(container, activeTab = 'sales-summary', queryParams 
     renderDataTable({
       targetId: 'sales-table-content',
       columns: [
-        { label: 'Discarded Item', key: 'product_name', render: (p) => `<strong style="color:var(--color-danger);">${p}</strong>` },
+        { label: 'Discarded Item', key: 'product_name', render: (p) => `<strong class="text-danger">${p}</strong>` },
         { label: 'Qty Dropped', key: 'quantity' },
         { label: 'Unit Retail', key: 'unit_price', render: (u) => `${Number(u).toLocaleString()} ${currency}` },
         { label: 'Cashier', key: 'cashier', render: (c) => c?.full_name || 'Staff' },

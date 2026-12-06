@@ -1,3 +1,5 @@
+import { confirmDialog } from '../components/Confirm.js';
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { renderDataTable } from '../components/DataTable.js';
@@ -15,7 +17,7 @@ const PAGE_SIZE = 25;
 const MAX_ROWS = 300; // rows drawn at once on the counting sheet (use search / filter to reach the rest)
 const ST = { in_progress: ['In progress', 'transit'], completed: ['Completed', 'posted'], cancelled: ['Cancelled', 'cancelled'] };
 const badge = (s) => statusBadge(ST, s);
-const varHtml = (v) => (v == null ? '<span style="color:var(--text-muted);">-</span>'
+const varHtml = (v) => (v == null ? '<span class="text-muted">-</span>'
   : `<strong style="color:${v === 0 ? 'var(--text-muted)' : v > 0 ? 'var(--teal-600)' : 'var(--color-danger)'};">${v > 0 ? '+' : ''}${qtyFmt(v)}</strong>`);
 
 export async function mount(container, activeTab, queryParams) {
@@ -25,16 +27,16 @@ export async function mount(container, activeTab, queryParams) {
   const cleanups = [];
   const icons = () => window.lucide && window.lucide.createIcons();
   const canManage = hasRight('inventory.manage');
-  const loading = `<p style="padding:24px;color:var(--text-muted);">Loading...</p>`;
+  const loading = loadingState(`Loading...`);
 
   // =========================== LIST ===========================
   async function renderList() {
     container.innerHTML = `
       <div class="doc-head">
         <h3 class="doc-title">Stock Counts <span class="badge badge-teal" id="ct-count">0</span></h3>
-        <div class="doc-actions">${canManage ? `<a class="btn btn-teal-primary" href="${BASE}?view=new"><i data-lucide="plus-circle" style="width:16px;height:16px;margin-right:6px;"></i> Start a count</a>` : ''}</div>
+        <div class="doc-actions">${canManage ? `<a class="btn btn-primary" href="${BASE}?view=new"><i data-lucide="plus-circle"></i> Start a count</a>` : ''}</div>
       </div>
-      <div class="chart-box" style="padding:0;"><div id="ct-toolbar"></div><div style="overflow-x:auto;"><div id="ct-table"></div></div><div id="ct-pager"></div></div>`;
+      <div class="chart-box flush"><div id="ct-toolbar"></div><div class="table-wrap"><div id="ct-table"></div></div><div id="ct-pager"></div></div>`;
     icons();
     let page = 0;
     const tb = listToolbar(container.querySelector('#ct-toolbar'), {
@@ -55,7 +57,7 @@ export async function mount(container, activeTab, queryParams) {
       if (f.to) q = q.lte('created_at', dayEndISO(f.to));
       q = q.range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
       const { data: rows, count, error } = await q;
-      if (error) { tableEl.innerHTML = `<p style="padding:20px;color:var(--color-danger);">${esc(error.message)}</p>`; return; }
+      if (error) { tableEl.innerHTML = errorState(`${esc(error.message)}`); return; }
       const prog = {};
       if (rows?.length) {
         const { data: its } = await supabase.from('inventory_audit_items').select('audit_id, counted_qty, discrepancy').in('audit_id', rows.map((r) => r.id)).limit(20000);
@@ -107,7 +109,7 @@ export async function mount(container, activeTab, queryParams) {
         </div>
         <p style="font-size:.8125rem;color:var(--text-muted);margin:12px 0 0;">The system quantity of each product is saved when you start, so sales made while you count do not disturb the result.</p>
       </div>
-      <div class="doc-footer"><div></div><div style="display:flex;gap:8px;"><a class="btn btn-outline" href="${BASE}">Cancel</a><button class="btn btn-teal-primary" id="btn-start">Start counting</button></div></div>`;
+      <div class="doc-footer"><div></div><div class="row-sm"><a class="btn btn-outline" href="${BASE}">Cancel</a><button class="btn btn-primary" id="btn-start">Start counting</button></div></div>`;
     icons();
     const pickBox = container.querySelector('#pick-box');
     container.querySelectorAll('input[name=scope]').forEach((r) => (r.onchange = () => { pickBox.style.display = r.value === 'pick' && r.checked ? 'block' : 'none'; if (r.value === 'pick' && r.checked) drawPick(); }));
@@ -116,7 +118,7 @@ export async function mount(container, activeTab, queryParams) {
       const t = container.querySelector('#pick-search').value.trim().toLowerCase();
       shown = (products || []).filter((p) => !t || p.name.toLowerCase().includes(t) || (p.barcode || '').toLowerCase().includes(t)).slice(0, 200);
       container.querySelector('#pick-list').innerHTML = shown.map((p) => `<label style="display:flex;gap:8px;padding:6px 10px;border-bottom:1px solid var(--border-subtle);font-size:.875rem;">
-        <input type="checkbox" data-id="${p.id}" ${chosen.has(p.id) ? 'checked' : ''} /> <span>${esc(p.name)} <small style="color:var(--text-muted);">${esc(p.barcode || '')}</small></span></label>`).join('')
+        <input type="checkbox" data-id="${p.id}" ${chosen.has(p.id) ? 'checked' : ''} /> <span>${esc(p.name)} <small class="text-muted">${esc(p.barcode || '')}</small></span></label>`).join('')
         || '<div style="padding:12px;color:var(--text-muted);">No products found.</div>';
       container.querySelectorAll('#pick-list input').forEach((c) => (c.onchange = () => { c.checked ? chosen.add(c.dataset.id) : chosen.delete(c.dataset.id); container.querySelector('#pick-n').textContent = chosen.size; }));
       container.querySelector('#pick-n').textContent = chosen.size;
@@ -145,7 +147,7 @@ export async function mount(container, activeTab, queryParams) {
     container.innerHTML = loading;
     const { data: audit, error } = await supabase.from('inventory_audits').select('*, profiles(full_name)').eq('id', id).maybeSingle();
     if (error || !audit) {
-      container.innerHTML = `${docHeader({ title: 'Count not found', backHref: BASE })}<p style="color:var(--color-danger);">${esc(error?.message || 'Not found or no access.')}</p>`;
+      container.innerHTML = `${docHeader({ title: 'Count not found', backHref: BASE })}<p class="text-danger">${esc(error?.message || 'Not found or no access.')}</p>`;
       return icons();
     }
     const { data: raw } = await supabase.from('inventory_audit_items').select('*, products(name, barcode, cost_price)').eq('audit_id', id).limit(5000);
@@ -184,8 +186,8 @@ export async function mount(container, activeTab, queryParams) {
       const draw = () => {
         const only = container.querySelector('#only-var').checked;
         container.querySelector('#ro-body').innerHTML = items.filter((i) => !only || (variance(i) || 0) !== 0).map((i) => `<tr>
-          <td><strong>${esc(i.name)}</strong><br><small style="color:var(--text-muted);">${esc(i.barcode)}</small></td><td class="num">${qtyFmt(i.system)}</td>
-          <td class="num">${i.counted == null ? '<span style="color:var(--text-muted);">not counted</span>' : qtyFmt(i.counted)}</td>
+          <td><strong>${esc(i.name)}</strong><br><small class="text-muted">${esc(i.barcode)}</small></td><td class="num">${qtyFmt(i.system)}</td>
+          <td class="num">${i.counted == null ? '<span class="text-muted">not counted</span>' : qtyFmt(i.counted)}</td>
           <td class="num">${varHtml(variance(i))}</td><td class="num">${variance(i) == null ? '-' : money(variance(i) * i.cost)}</td></tr>`).join('');
       };
       container.querySelector('#only-var').onchange = draw; draw();
@@ -205,7 +207,7 @@ export async function mount(container, activeTab, queryParams) {
 
     container.innerHTML = `
       ${docHeader({ title: esc(audit.audit_number), backHref: BASE, badgeHtml: badge(audit.status),
-        actionsHtml: canManage ? `<button class="btn btn-outline" id="btn-sheet">Print sheet</button><button class="btn btn-outline" id="btn-cancel-count" style="color:var(--color-danger);">Cancel count</button>` : '' })}
+        actionsHtml: canManage ? `<button class="btn btn-outline" id="btn-sheet">Print sheet</button><button class="btn btn-outline text-danger" id="btn-cancel-count">Cancel count</button>` : '' })}
       <div class="doc-card">${docMeta([['Started', fmtDateTime(audit.created_at)], ['Counted by', audit.profiles?.full_name], ['Notes', audit.notes]])}</div>
       <div id="stage"></div>`;
     icons();
@@ -226,16 +228,16 @@ export async function mount(container, activeTab, queryParams) {
       mode = 'count';
       stage.innerHTML = `
         <div class="doc-card" id="sum-card"></div>
-        <div class="doc-card" style="padding:0;">
+        <div class="doc-card flush">
           <div class="doc-toolbar">
             <div class="form-group doc-grow"><label>Find a product (scan a barcode, then Enter)</label><input type="text" id="c-search" placeholder="Name or barcode" /></div>
             <div class="form-group"><label>Show</label><select id="c-filter"><option value="all">All products</option><option value="blank">Not counted yet</option><option value="var">With variance</option></select></div>
           </div>
-          <div style="overflow-x:auto;"><table class="doc-lines"><thead><tr><th>Product</th><th class="num">System qty</th><th class="num">Counted</th><th class="num">Variance</th></tr></thead><tbody id="c-body"></tbody></table></div>
+          <div class="table-wrap"><table class="doc-lines"><thead><tr><th>Product</th><th class="num">System qty</th><th class="num">Counted</th><th class="num">Variance</th></tr></thead><tbody id="c-body"></tbody></table></div>
           <div id="c-note" style="padding:8px 16px;font-size:.8125rem;color:var(--text-muted);"></div>
         </div>
         <div class="doc-footer"><div style="font-size:.85rem;color:var(--text-muted);">Products left blank are not changed.</div>
-          <div style="display:flex;gap:8px;"><button class="btn btn-outline" id="btn-save">Save progress</button><button class="btn btn-teal-primary" id="btn-review">Review and apply</button></div></div>`;
+          <div class="row-sm"><button class="btn btn-outline" id="btn-save">Save progress</button><button class="btn btn-primary" id="btn-review">Review and apply</button></div></div>`;
       const body = stage.querySelector('#c-body');
       const refreshSummary = () => { apply(); stage.querySelector('#sum-card').innerHTML = summaryCards(); };
       function drawRows() {
@@ -244,7 +246,7 @@ export async function mount(container, activeTab, queryParams) {
           && (f === 'all' || (f === 'blank' && typed.get(i.id) === '') || (f === 'var' && typed.get(i.id) !== '' && Number(typed.get(i.id)) !== i.system)));
         const part = list.slice(0, MAX_ROWS);
         stage.querySelector('#c-note').textContent = list.length > MAX_ROWS ? `Showing the first ${MAX_ROWS} of ${list.length}. Use the search or filter to reach the others.` : `${list.length} product(s)`;
-        body.innerHTML = part.map((i) => `<tr data-id="${i.id}"><td><strong>${esc(i.name)}</strong><br><small style="color:var(--text-muted);">${esc(i.barcode)}</small></td>
+        body.innerHTML = part.map((i) => `<tr data-id="${i.id}"><td><strong>${esc(i.name)}</strong><br><small class="text-muted">${esc(i.barcode)}</small></td>
           <td class="num">${qtyFmt(i.system)}</td><td style="width:140px;"><input type="number" class="c-in" min="0" step="any" value="${esc(typed.get(i.id))}" placeholder="-" /></td>
           <td class="num c-var">${varHtml(typed.get(i.id) === '' ? null : Number(typed.get(i.id)) - i.system)}</td></tr>`).join('');
         body.querySelectorAll('tr').forEach((tr, n) => {
@@ -273,21 +275,21 @@ export async function mount(container, activeTab, queryParams) {
         <div class="doc-card"><h4>Review before applying</h4>${summaryCards()}
           ${blank ? `<div class="doc-banner" style="background:var(--color-warning-bg);color:var(--color-warning-text);margin:12px 0 0;">${blank} product(s) were not counted and will stay exactly as they are.</div>` : ''}</div>
         <div class="doc-card"><h4>Stock that will change (${changes.length})</h4>
-          ${changes.length ? `<div style="overflow-x:auto;"><table class="doc-lines"><thead><tr><th>Product</th><th class="num">System</th><th class="num">Counted</th><th class="num">Change</th><th class="num">Value</th></tr></thead><tbody>
+          ${changes.length ? `<div class="table-wrap"><table class="doc-lines"><thead><tr><th>Product</th><th class="num">System</th><th class="num">Counted</th><th class="num">Change</th><th class="num">Value</th></tr></thead><tbody>
           ${changes.map((i) => `<tr><td><strong>${esc(i.name)}</strong></td><td class="num">${qtyFmt(i.system)}</td><td class="num">${qtyFmt(i.counted)}</td><td class="num">${varHtml(variance(i))}</td><td class="num">${money(variance(i) * i.cost)}</td></tr>`).join('')}
           </tbody></table></div>` : '<p style="margin:0;color:var(--text-muted);">Everything counted matches the system. No stock will change.</p>'}
           <p style="font-size:.8125rem;color:var(--text-muted);margin:12px 0 0;">Each change is the counted quantity minus the system quantity at the start of the count. Sales made while counting are kept.</p></div>
-        <div class="doc-footer"><div></div><div style="display:flex;gap:8px;"><button class="btn btn-outline" id="btn-back-count">Back to counting</button>
-          <button class="btn btn-teal-primary" id="btn-apply" ${s.counted ? '' : 'disabled'}>Apply count and adjust stock</button></div></div>`;
+        <div class="doc-footer"><div></div><div class="row-sm"><button class="btn btn-outline" id="btn-back-count">Back to counting</button>
+          <button class="btn btn-primary" id="btn-apply" ${s.counted ? '' : 'disabled'}>Apply count and adjust stock</button></div></div>`;
       stage.querySelector('#btn-back-count').onclick = drawSheet;
-      stage.querySelector('#btn-apply').onclick = (e) => {
-        if (!confirm(`Apply this count? Stock will change for ${changes.length} product(s). This cannot be undone.`)) return;
+      stage.querySelector('#btn-apply').onclick = async (e) => {
+        if (!(await confirmDialog({ title: 'Apply count?', message: `Apply this count? Stock will change for ${changes.length} product(s). This cannot be undone.`, confirmLabel: 'Apply count', danger: true }))) return;
         runAction(e.target, () => supabase.rpc('complete_stock_count', { p_audit_id: id }), 'Count applied. Stock has been adjusted.', renderDetail);
       };
     }
 
     const cc = container.querySelector('#btn-cancel-count');
-    if (cc) cc.onclick = () => { if (confirm('Cancel this count? Nothing will change in your stock.')) runAction(cc,
+    if (cc) cc.onclick = async () => { if (await confirmDialog({ title: 'Cancel?', message: 'Cancel this count? Nothing will change in your stock.', confirmLabel: 'Yes, cancel', cancelLabel: 'Go back', danger: true })) runAction(cc,
       () => supabase.from('inventory_audits').update({ status: 'cancelled' }).eq('id', id).eq('status', 'in_progress'), 'Count cancelled.', renderDetail); };
     const sh = container.querySelector('#btn-sheet');
     if (sh) sh.onclick = () => printDocument(`Count sheet ${audit.audit_number}`, `

@@ -1,3 +1,5 @@
+import { confirmDialog } from '../components/Confirm.js';
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -9,19 +11,18 @@ export async function mount(container) {
   let unsubs = [];
 
   container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:600;">Suppliers Directory</h3>
+    <div class="page-bar">
+      <div class="page-bar-meta">
         <span class="badge badge-teal" id="supplier-count-badge">0 suppliers</span>
       </div>
-      <div>
-        <button class="btn btn-teal-primary" id="btn-add-supplier">
-          <i data-lucide="plus" style="width:16px; height:16px; margin-right:6px;"></i> Add Supplier
+      <div class="page-bar-actions">
+        <button class="btn btn-primary" id="btn-add-supplier">
+          <i data-lucide="plus"></i> Add Supplier
         </button>
       </div>
     </div>
 
-    <div class="chart-box" style="padding:0; overflow-x:auto;">
+    <div class="chart-box table-card">
       <div id="suppliers-table-content"></div>
     </div>
   `;
@@ -32,7 +33,7 @@ export async function mount(container) {
     const tableArea = document.getElementById('suppliers-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Fetching suppliers list...</p>`;
+    tableArea.innerHTML = loadingState(`Fetching suppliers list...`);
 
     let query = supabase
       .from('suppliers')
@@ -45,7 +46,7 @@ export async function mount(container) {
     const { data: suppliers, error } = await query;
 
     if (error) {
-      tableArea.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      tableArea.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -80,29 +81,29 @@ export async function mount(container) {
     Modal.open({
       title: isEdit ? `Edit Supplier: ${supplier.name}` : 'Register New Supplier',
       content: `
-        <form id="form-supplier-save" style="display:flex; flex-direction:column; gap:12px;">
+        <form class="stack" id="form-supplier-save">
           <div class="form-group">
             <label>Supplier / Company Name</label>
             <input type="text" name="name" required value="${supplier?.name || ''}" placeholder="e.g. Acme Wholesalers Ltd" />
           </div>
 
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
+          <div class="form-row row">
+            <div class="form-group grow">
               <label>Contact Person</label>
               <input type="text" name="contact_person" value="${supplier?.contact_person || ''}" placeholder="e.g. John Doe" />
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>Phone Number</label>
               <input type="text" name="phone" value="${supplier?.phone || ''}" placeholder="+254 7..." />
             </div>
           </div>
 
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
+          <div class="form-row row">
+            <div class="form-group grow">
               <label>Email Address</label>
               <input type="email" name="email" value="${supplier?.email || ''}" placeholder="orders@supplier.com" />
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>Tax PIN / KRA Registration</label>
               <input type="text" name="tax_pin" value="${supplier?.tax_pin || ''}" placeholder="P051234567X" />
             </div>
@@ -113,7 +114,7 @@ export async function mount(container) {
             <input type="text" name="address" value="${supplier?.address || ''}" placeholder="Industrial Area, Street 4" />
           </div>
 
-          <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Update Supplier' : 'Save Supplier'}</button>
+          <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update Supplier' : 'Save Supplier'}</button>
         </form>
       `,
       onSubmit: async (fd) => {
@@ -151,7 +152,7 @@ export async function mount(container) {
 
   // Soft Delete Supplier
   async function confirmSoftDeleteSupplier(supplier) {
-    if (!confirm(`Are you sure you want to delete supplier "${supplier.name}"?`)) return;
+    if (!(await confirmDialog({ title: 'Delete?', message: `Are you sure you want to delete supplier "${supplier.name}"?`, confirmLabel: 'Delete', danger: true }))) return;
 
     const user = (await supabase.auth.getUser())?.data?.user;
 

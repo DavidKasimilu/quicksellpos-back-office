@@ -1,3 +1,4 @@
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -11,20 +12,19 @@ export async function mount(container) {
   let unsubs = [];
 
   container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:600;">Supplier Credit Management</h3>
+    <div class="page-bar">
+      <div class="page-bar-meta">
       </div>
-      <div id="supplier-credit-actions"></div>
+      <div class="page-bar-actions" id="supplier-credit-actions"></div>
     </div>
 
     <!-- Submenu Navigation Tabs -->
-    <div style="display:flex; gap:8px; border-bottom:1px solid var(--border-subtle); margin-bottom:20px; overflow-x:auto;">
+    <div class="tabs">
       <button class="date-chip active" data-credit-tab="suppliers">Supplier Balances</button>
       <button class="date-chip" data-credit-tab="settlements">Settlement Logs</button>
     </div>
 
-    <div class="chart-box" style="padding:0; overflow-x:auto;">
+    <div class="chart-box table-card">
       <div id="supplier-credit-table-content"></div>
     </div>
   `;
@@ -44,12 +44,12 @@ export async function mount(container) {
     const tableArea = document.getElementById('supplier-credit-table-content');
     if (!actionArea || !tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Fetching ${activeTab} data...</p>`;
+    tableArea.innerHTML = loadingState(`Fetching ${activeTab} data...`);
 
     if (activeTab === 'suppliers') {
       actionArea.innerHTML = `
-        <button class="btn btn-teal-primary" id="btn-pay-supplier">
-          <i data-lucide="wallet" style="width:16px; height:16px; margin-right:6px;"></i> Post Supplier Payment
+        <button class="btn btn-primary" id="btn-pay-supplier">
+          <i data-lucide="wallet"></i> Post Supplier Payment
         </button>
       `;
       document.getElementById('btn-pay-supplier').onclick = () => openSupplierSettlementModal();
@@ -76,7 +76,7 @@ export async function mount(container) {
 
     const { data: suppliers, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -119,7 +119,7 @@ export async function mount(container) {
 
     const { data: settlements, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -163,18 +163,18 @@ export async function mount(container) {
     Modal.open({
       title: 'Post Supplier Credit Payment',
       content: `
-        <form id="form-supplier-settlement" style="display:flex; flex-direction:column; gap:12px;">
+        <form class="stack" id="form-supplier-settlement">
           <div class="form-group">
             <label>Select Supplier</label>
             <select name="supplier_id" required>${supplierOpts}</select>
           </div>
 
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
+          <div class="form-row row">
+            <div class="form-group grow">
               <label>Amount Being Paid (${currency})</label>
               <input type="number" step="0.01" min="1" name="amount_paid" value="${initialAmount}" required />
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>Payment Channel</label>
               <select name="payment_method">
                 <option value="bank_transfer">Bank Transfer</option>
@@ -195,7 +195,7 @@ export async function mount(container) {
             <input type="text" name="notes" placeholder="e.g. Partial payment for PO-202611-001" />
           </div>
 
-          <button type="submit" class="btn btn-teal-primary btn-block" style="margin-top:8px;">Confirm & Deduct Supplier Balance</button>
+          <button type="submit" class="btn btn-primary btn-block mt-2">Confirm & Deduct Supplier Balance</button>
         </form>
       `,
       onSubmit: async (fd) => {

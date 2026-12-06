@@ -1,3 +1,5 @@
+import { confirmDialog } from '../components/Confirm.js';
+import { emptyState, errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -17,25 +19,24 @@ export async function mount(container) {
   }
 
   container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:600;">Products Directory</h3>
+    <div class="page-bar">
+      <div class="page-bar-meta">
         <span class="badge badge-teal" id="product-count-badge">0 items</span>
       </div>
-      <div style="display:flex; gap:8px;">
+      <div class="page-bar-actions">
         <button class="btn btn-outline" id="btn-print-barcodes-modal">
-          <i data-lucide="barcode" style="width:16px; height:16px; margin-right:6px;"></i> Print Barcodes
+          <i data-lucide="barcode"></i> Print Barcodes
         </button>
         <button class="btn btn-danger hidden" id="btn-batch-delete">
-          <i data-lucide="trash-2" style="width:16px; height:16px; margin-right:6px;"></i> Delete Selected (<span id="batch-count">0</span>)
+          <i data-lucide="trash-2"></i> Delete Selected (<span id="batch-count">0</span>)
         </button>
-        <button class="btn btn-teal-primary" id="btn-add-product">
-          <i data-lucide="plus" style="width:16px; height:16px; margin-right:6px;"></i> Add Product
+        <button class="btn btn-primary" id="btn-add-product">
+          <i data-lucide="plus"></i> Add Product
         </button>
       </div>
     </div>
 
-    <div class="chart-box" style="padding:0; overflow-x:auto;">
+    <div class="chart-box table-card">
       <div id="products-table-content"></div>
     </div>
   `;
@@ -54,7 +55,7 @@ export async function mount(container) {
     const tableArea = document.getElementById('products-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Fetching products catalog...</p>`;
+    tableArea.innerHTML = loadingState(`Fetching products catalog...`);
 
     let query = supabase
       .from('products')
@@ -68,7 +69,7 @@ export async function mount(container) {
     const { data: prods, error } = await query;
 
     if (error) {
-      tableArea.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      tableArea.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -79,12 +80,7 @@ export async function mount(container) {
     updateBatchDeleteButton();
 
     if (!prods || prods.length === 0) {
-      tableArea.innerHTML = `
-        <div style="padding:40px; text-align:center; color:var(--text-muted);">
-          <i data-lucide="package-open" style="width:48px; height:48px; margin-bottom:12px; stroke-width:1.5;"></i>
-          <p>No active products found in catalog.</p>
-        </div>
-      `;
+      tableArea.innerHTML = emptyState({ icon: 'package-open', title: `No active products found in catalog.` });
       if (window.lucide) window.lucide.createIcons({ root: container });
       return;
     }
@@ -108,13 +104,13 @@ export async function mount(container) {
           <td>${Number(p.retail_price || 0).toLocaleString()} ${currency}</td>
           <td>${Number(p.cost_price || 0).toLocaleString()} ${currency}</td>
           <td>${p.measurement_units?.short_code || '-'}</td>
-          <td style="text-align:right;">
+          <td class="text-right">
             <div style="display:inline-flex; gap:6px;">
               <button class="btn btn-outline btn-sm btn-edit-prod" data-id="${p.id}" title="Edit Product">
-                <i data-lucide="edit-2" style="width:14px; height:14px;"></i>
+                <i data-lucide="edit-2"></i>
               </button>
               <button class="btn btn-outline btn-sm text-danger btn-del-prod" data-id="${p.id}" title="Delete Product">
-                <i data-lucide="trash-2" style="width:14px; height:14px;"></i>
+                <i data-lucide="trash-2"></i>
               </button>
             </div>
           </td>
@@ -135,7 +131,7 @@ export async function mount(container) {
             <th>Retail Price</th>
             <th>Cost Price</th>
             <th>Unit</th>
-            <th style="text-align:right;">Actions</th>
+            <th class="text-right">Actions</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
@@ -222,7 +218,7 @@ export async function mount(container) {
     Modal.open({
       title: isEdit ? `Edit Product: ${prod.name}` : 'Create Catalog Product',
       content: `
-        <form id="form-product-save" style="display:flex; flex-direction:column; gap:12px;">
+        <form class="stack" id="form-product-save">
           <div class="form-group">
             <label>Product Title</label>
             <input type="text" name="name" required value="${prod?.name || ''}" placeholder="Product name" />
@@ -234,50 +230,50 @@ export async function mount(container) {
             <input type="file" id="prod-image-file" accept="image/*" />
           </div>
 
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
-              <label style="display:flex; justify-content:space-between; align-items:center;">
+          <div class="form-row row">
+            <div class="form-group grow">
+              <label class="row-between">
                 <span>Barcode (Auto-Generated)</span>
                 <button type="button" class="text-link" id="btn-regen-barcode" style="font-size:0.75rem;">Generate New</button>
               </label>
               <input type="text" id="input-prod-barcode" name="barcode" value="${initialBarcode}" placeholder="Scan or auto code" required />
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>SKU Identifier</label>
               <input type="text" name="sku" value="${prod?.sku || ''}" placeholder="Auto-generated when you save" />
             </div>
           </div>
 
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
+          <div class="form-row row">
+            <div class="form-group grow">
               <label>Retail Price (${currency})</label>
               <input type="number" step="0.01" name="retail_price" required value="${prod?.retail_price || 0}" />
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>Cost Price (${currency})</label>
               <input type="number" step="0.01" name="cost_price" value="${prod?.cost_price || 0}" />
             </div>
           </div>
 
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
+          <div class="form-row row">
+            <div class="form-group grow">
               <label>Category</label>
               <select name="category_id">${catOpts}</select>
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>Measurement Unit</label>
               <select name="unit_id">${unitOpts}</select>
             </div>
           </div>
 
           <div class="form-group">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <label class="check-row">
               <input type="checkbox" name="track_inventory" ${prod?.track_inventory !== false ? 'checked' : ''} />
               Track warehouse inventory deduction on sales
             </label>
           </div>
 
-          <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Update Item' : 'Save Product'}</button>
+          <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update Item' : 'Save Product'}</button>
         </form>
       `,
       onOpen: () => {
@@ -395,8 +391,8 @@ export async function mount(container) {
             <label>Number of Barcode Labels</label>
             <input type="number" id="barcode-print-count" value="1" min="1" max="100" required />
           </div>
-          <button type="submit" class="btn btn-teal-primary btn-block">
-            <i data-lucide="printer" style="width:16px; height:16px; margin-right:6px;"></i> Launch Print Barcode Sheet
+          <button type="submit" class="btn btn-primary btn-block">
+            <i data-lucide="printer"></i> Launch Print Barcode Sheet
           </button>
         </form>
       `,
@@ -440,7 +436,7 @@ export async function mount(container) {
   // Soft Delete Handlers
   // =========================================================================
   async function confirmSoftDeleteProduct(product) {
-    if (!confirm(`Are you sure you want to delete "${product.name}"? It can be restored later in Deleted Items.`)) return;
+    if (!(await confirmDialog({ title: 'Delete?', message: `Are you sure you want to delete "${product.name}"? It can be restored later in Deleted Items.`, confirmLabel: 'Delete', danger: true }))) return;
 
     const user = (await supabase.auth.getUser())?.data?.user;
     const nowIso = new Date().toISOString();
@@ -464,7 +460,7 @@ export async function mount(container) {
 
   async function batchSoftDeleteProducts() {
     if (selectedProductIds.size === 0) return;
-    if (!confirm(`Are you sure you want to delete ${selectedProductIds.size} selected products?`)) return;
+    if (!(await confirmDialog({ title: 'Delete?', message: `Are you sure you want to delete ${selectedProductIds.size} selected products?`, confirmLabel: 'Delete', danger: true }))) return;
 
     const user = (await supabase.auth.getUser())?.data?.user;
     const nowIso = new Date().toISOString();

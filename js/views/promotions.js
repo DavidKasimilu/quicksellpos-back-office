@@ -1,3 +1,4 @@
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -17,13 +18,13 @@ export async function mount(container) {
     </div>
 
     <!-- Group 5 Submenu Navigation Tabs -->
-    <div style="display:flex; gap:8px; border-bottom:1px solid var(--border-subtle); margin-bottom:20px; overflow-x:auto;">
+    <div class="tabs">
       <button class="date-chip active" data-promo-tab="discounts">Discount Plans</button>
       <button class="date-chip" data-promo-tab="pricing-plans">Pricing Plans</button>
       <button class="date-chip" data-promo-tab="price-change">Price Change Utility</button>
     </div>
 
-    <div class="chart-box" style="padding:0;">
+    <div class="chart-box flush">
       <div id="promo-table-content"></div>
     </div>
   `;
@@ -43,13 +44,13 @@ export async function mount(container) {
     const tableArea = document.getElementById('promo-table-content');
     if (!actionArea || !tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Fetching ${activeTab} data...</p>`;
+    tableArea.innerHTML = loadingState(`Fetching ${activeTab} data...`);
 
     switch (activeTab) {
       case 'discounts':
         actionArea.innerHTML = `
-          <button class="btn btn-teal-primary" id="btn-add-discount">
-            <i data-lucide="tag" style="width:16px; height:16px; margin-right:6px;"></i> Add Discount Plan
+          <button class="btn btn-primary" id="btn-add-discount">
+            <i data-lucide="tag"></i> Add Discount Plan
           </button>
         `;
         document.getElementById('btn-add-discount').onclick = () => openDiscountModal();
@@ -58,8 +59,8 @@ export async function mount(container) {
 
       case 'pricing-plans':
         actionArea.innerHTML = `
-          <button class="btn btn-teal-primary" id="btn-add-pricing-plan">
-            <i data-lucide="layers" style="width:16px; height:16px; margin-right:6px;"></i> Add Pricing Plan
+          <button class="btn btn-primary" id="btn-add-pricing-plan">
+            <i data-lucide="layers"></i> Add Pricing Plan
           </button>
         `;
         document.getElementById('btn-add-pricing-plan').onclick = () => openPricingPlanModal();
@@ -69,7 +70,7 @@ export async function mount(container) {
       case 'price-change':
         actionArea.innerHTML = `
           <button class="btn btn-accent" id="btn-bulk-price-change">
-            <i data-lucide="arrow-up-down" style="width:16px; height:16px; margin-right:6px;"></i> Apply Bulk Change
+            <i data-lucide="arrow-up-down"></i> Apply Bulk Change
           </button>
         `;
         document.getElementById('btn-bulk-price-change').onclick = () => openBulkPriceChangeModal();
@@ -89,7 +90,7 @@ export async function mount(container) {
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -135,7 +136,7 @@ export async function mount(container) {
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -172,7 +173,7 @@ export async function mount(container) {
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -210,15 +211,15 @@ export async function mount(container) {
             <label>Discount Title</label>
             <input type="text" name="name" required value="${plan?.name || ''}" placeholder="e.g. VIP Member 10%" />
           </div>
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
+          <div class="form-row row">
+            <div class="form-group grow">
               <label>Discount Type</label>
               <select name="discount_type">
                 <option value="percentage" ${plan?.discount_type === 'percentage' ? 'selected' : ''}>Percentage (%)</option>
                 <option value="fixed" ${plan?.discount_type === 'fixed' ? 'selected' : ''}>Fixed Amount (${currency})</option>
               </select>
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>Deduction Value</label>
               <input type="number" step="0.01" name="value" required value="${plan?.value || 0}" />
             </div>
@@ -233,7 +234,7 @@ export async function mount(container) {
               Enable this discount plan on registers
             </label>
           </div>
-          <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Update Discount' : 'Save Discount Plan'}</button>
+          <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update Discount' : 'Save Discount Plan'}</button>
         </form>
       `,
       onSubmit: async (formData) => {
@@ -284,7 +285,7 @@ export async function mount(container) {
               Tier Active
             </label>
           </div>
-          <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Update Tier' : 'Save Pricing Plan'}</button>
+          <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update Tier' : 'Save Pricing Plan'}</button>
         </form>
       `,
       onSubmit: async (formData) => {
@@ -325,15 +326,15 @@ export async function mount(container) {
             <label>Target Category</label>
             <select name="category_id">${catOpts}</select>
           </div>
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
+          <div class="form-row row">
+            <div class="form-group grow">
               <label>Adjustment Direction</label>
               <select name="change_type">
                 <option value="increase">Price Increase (+)</option>
                 <option value="decrease">Price Reduction (-)</option>
               </select>
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>Percentage Rate (%)</label>
               <input type="number" step="0.1" min="0.1" max="100" name="percentage" required placeholder="5.0" />
             </div>

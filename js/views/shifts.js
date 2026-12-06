@@ -4,6 +4,7 @@
 //   2. inside Sales > Shifts tab -> renderShiftsPanel(target, opts) + openStartCloseModal(opts)
 // Both share the same table (click a row to open the shift) and the same Start / Close modal.
 // A shift opens on its own page: #shifts?id=<id> (back arrow returns to #shifts instantly from memory).
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { renderDataTable } from '../components/DataTable.js';
@@ -141,10 +142,10 @@ export async function renderShiftsPanel(target, opts = {}) {
   const reload = () => renderShiftsPanel(target, opts);
   bindTable(target, reload);
 
-  target.innerHTML = '<p style="padding:24px; color:var(--text-muted);">Loading shifts...</p>';
+  target.innerHTML = loadingState(`Loading shifts...`);
   const { rows, error } = await fetchShifts(opts);
   if (error) {
-    target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${esc(error.message)}</p>`;
+    target.innerHTML = errorState(`${esc(error.message)}`);
     opts.onRows?.([]);
     return [];
   }
@@ -334,7 +335,7 @@ async function mountShiftDetail(container, id) {
 
   function paint(bundle) {
     if (!alive) return;
-    if (!bundle && !seed) { container.innerHTML = '<p style="padding:24px; color:var(--text-muted);">Loading shift...</p>'; return; }
+    if (!bundle && !seed) { container.innerHTML = loadingState(`Loading shift...`); return; }
     container.innerHTML = `<div class="shift-page">${shiftPageHtml(bundle, seed)}</div>`;
     if (window.lucide) window.lucide.createIcons({ root: container });
 
@@ -432,11 +433,11 @@ export function openStartCloseModal(opts = {}) {
       <div style="display:flex; flex-direction:column; gap:10px;">
         <button type="button" id="sc-choose-start" class="chart-box" style="${cardStyle}">
           <div style="font-weight:700;">Start a shift</div>
-          <div style="font-size:0.8rem; color:var(--text-muted);">Pick a store and enter the opening cash</div>
+          <div class="text-note">Pick a store and enter the opening cash</div>
         </button>
         <button type="button" id="sc-choose-close" class="chart-box" style="${cardStyle}">
           <div style="font-weight:700;">Close a shift</div>
-          <div style="font-size:0.8rem; color:var(--text-muted);">Choose from the shifts that are currently open</div>
+          <div class="text-note">Choose from the shifts that are currently open</div>
         </button>
       </div>`;
     body().querySelector('#sc-choose-start').onclick = showStart;
@@ -453,12 +454,12 @@ export function openStartCloseModal(opts = {}) {
     ]);
     if (!body()) return;
     if (shopsErr || openErr) {
-      body().innerHTML = `${backBtn}<p style="color:var(--color-danger);">${esc(shopsErr?.message || openErr?.message)}</p>`;
+      body().innerHTML = `${backBtn}<p class="text-danger">${esc(shopsErr?.message || openErr?.message)}</p>`;
       body().querySelector('#sc-back').onclick = showChoice;
       return;
     }
     if (!shops || !shops.length) {
-      body().innerHTML = `${backBtn}<p style="color:var(--text-muted);">No stores found for your account.</p>`;
+      body().innerHTML = `${backBtn}<p class="text-muted">No stores found for your account.</p>`;
       body().querySelector('#sc-back').onclick = showChoice;
       return;
     }
@@ -518,17 +519,17 @@ export function openStartCloseModal(opts = {}) {
       .order('opened_at', { ascending: false });
     if (!body()) return;
     if (error) {
-      body().innerHTML = `${backBtn}<p style="color:var(--color-danger);">${esc(error.message)}</p>`;
+      body().innerHTML = `${backBtn}<p class="text-danger">${esc(error.message)}</p>`;
       body().querySelector('#sc-back').onclick = showChoice;
       return;
     }
     if (!isManager()) {
-      body().innerHTML = `${backBtn}<p style="color:var(--text-muted);">Only an admin, owner or manager can close a shift.</p>`;
+      body().innerHTML = `${backBtn}<p class="text-muted">Only an admin, owner or manager can close a shift.</p>`;
       body().querySelector('#sc-back').onclick = showChoice;
       return;
     }
     if (!open || !open.length) {
-      body().innerHTML = `${backBtn}<p style="color:var(--text-muted);">No shifts are currently open.</p>`;
+      body().innerHTML = `${backBtn}<p class="text-muted">No shifts are currently open.</p>`;
       body().querySelector('#sc-back').onclick = showChoice;
       return;
     }
@@ -573,14 +574,13 @@ async function mountList(container) {
   let seq = 0;
 
   container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:600;">Shift Management</h3>
+    <div class="page-bar">
+      <div class="page-bar-meta">
         <span class="badge badge-teal" id="shift-count-badge">0 shifts</span>
-        <span style="font-size:0.8rem; color:var(--text-muted);">Showing: <strong id="shift-range-label">${esc(state.label)}</strong></span>
+        <span class="text-note">Showing: <strong id="shift-range-label">${esc(state.label)}</strong></span>
       </div>
-      <div style="display:flex; gap:8px;">
-        <button class="btn btn-teal-primary" id="btn-start-close-shift">Start / Close Shift</button>
+      <div class="page-bar-actions">
+        <button class="btn btn-primary" id="btn-start-close-shift">Start / Close Shift</button>
         <button class="btn btn-outline" id="btn-shifts-export">Export CSV</button>
         <button class="btn btn-outline" id="btn-shifts-refresh">Refresh</button>
       </div>
@@ -597,7 +597,7 @@ async function mountList(container) {
 
     <div id="shift-summary" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin-bottom:14px;"></div>
 
-    <div class="chart-box" style="padding:0; overflow-x:auto;">
+    <div class="chart-box table-card">
       <div id="shifts-table-content"></div>
     </div>
   `;
@@ -637,10 +637,10 @@ async function mountList(container) {
 
   async function load({ quiet = false } = {}) {
     const mine = ++seq;
-    if (!quiet) tableArea.innerHTML = '<p style="padding:24px; color:var(--text-muted);">Loading shifts...</p>';
+    if (!quiet) tableArea.innerHTML = loadingState(`Loading shifts...`);
     const { rows: fresh, error } = await fetchShifts({ from: range.from, to: range.to, status });
     if (!alive || mine !== seq) return;
-    if (error) { tableArea.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${esc(error.message)}</p>`; return; }
+    if (error) { tableArea.innerHTML = errorState(`${esc(error.message)}`); return; }
     state.rows = fresh; state.key = keyNow();
     paint(fresh);
   }

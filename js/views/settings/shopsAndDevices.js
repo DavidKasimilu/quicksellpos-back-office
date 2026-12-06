@@ -57,14 +57,14 @@ function bindKebabs(root, onAct) {
 export async function renderShopsPane(target, ctx) {
   target.innerHTML = `
     <div class="st-toolbar">
-      <div>${ctx.canManage ? '<button class="btn btn-teal-primary" id="btn-add-shop">Add shop</button>' : ''}</div>
+      <div>${ctx.canManage ? '<button class="btn btn-primary" id="btn-add-shop">Add shop</button>' : ''}</div>
       <div class="st-tools">
         <input type="search" id="shop-search" placeholder="Search" class="hidden" />
         <button type="button" class="toolbar-icon-btn" id="shop-search-toggle" title="Search"><i data-lucide="search"></i></button>
         <button type="button" class="toolbar-icon-btn" id="shop-refresh" title="Refresh"><i data-lucide="refresh-cw"></i></button>
       </div>
     </div>
-    <div id="shops-table" style="overflow-x:auto;"></div>`;
+    <div class="table-wrap" id="shops-table"></div>`;
   if (window.lucide) window.lucide.createIcons({ root: target });
 
   let shops = [];
@@ -80,7 +80,7 @@ export async function renderShopsPane(target, ctx) {
       supabase.from('pos_terminals').select('id, shop_id').is('deleted_at', null),
     ]);
     if (shopRes.error) {
-      holder.innerHTML = `<div class="st-empty" style="color:var(--color-danger);">${esc(shopRes.error.message)}</div>`;
+      holder.innerHTML = `<div class="st-empty text-danger">${esc(shopRes.error.message)}</div>`;
       return;
     }
     shops = shopRes.data || [];
@@ -161,15 +161,15 @@ function openShopModal(shop, onSaved, ctx) {
           <input type="text" name="name" required value="${esc(shop?.name || '')}" placeholder="e.g. Main outlet" /></div>
         <div class="form-group"><label>Branch code</label>
           <input type="text" name="branch_code" required value="${esc(shop?.branch_code || '')}" placeholder="BRN-01" /></div>
-        <div class="form-row" style="display:flex; gap:12px;">
-          <div class="form-group" style="flex:1;"><label>Country</label>
+        <div class="form-row row">
+          <div class="form-group grow"><label>Country</label>
             <select name="country">${opt('country', ['Kenya', 'Tanzania', 'Uganda', 'Rwanda', 'Nigeria', 'South Africa', 'Other'], shop?.country || 'Kenya')}</select></div>
-          <div class="form-group" style="flex:1;"><label>Currency</label>
+          <div class="form-group grow"><label>Currency</label>
             <select name="currency">${opt('currency', ['KES', 'TZS', 'UGX', 'RWF', 'NGN', 'ZAR', 'USD'], shop?.currency || 'KES')}</select></div>
         </div>
         <div class="form-group"><label>Phone</label><input type="text" name="phone" value="${esc(shop?.phone || '')}" placeholder="+254 7..." /></div>
         <div class="form-group"><label>Address</label><input type="text" name="address" value="${esc(shop?.address || '')}" placeholder="Town, street" /></div>
-        <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Save changes' : 'Create shop'}</button>
+        <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Save changes' : 'Create shop'}</button>
       </form>`,
     onSubmit: async (formData) => {
       const { error } = isEdit
@@ -199,7 +199,7 @@ export async function renderPosDevicesPane(target, ctx, preset = {}) {
 
   target.innerHTML = `
     <div class="st-toolbar">
-      <div>${ctx.canManage ? '<button class="btn btn-teal-primary" id="btn-add-pos">Add POS</button>' : ''}</div>
+      <div>${ctx.canManage ? '<button class="btn btn-primary" id="btn-add-pos">Add POS</button>' : ''}</div>
       <div class="st-tools">
         <div><label>Shop</label><select id="pos-shop-filter"><option value="">All</option></select></div>
         <input type="search" id="pos-search" placeholder="Search" class="hidden" />
@@ -208,7 +208,7 @@ export async function renderPosDevicesPane(target, ctx, preset = {}) {
         <button type="button" class="toolbar-icon-btn" id="pos-refresh" title="Refresh"><i data-lucide="refresh-cw"></i></button>
       </div>
     </div>
-    <div id="pos-table" style="overflow-x:auto;"></div>
+    <div class="table-wrap" id="pos-table"></div>
     <div style="height:18px;"></div>`;
   if (window.lucide) window.lucide.createIcons({ root: target });
 
@@ -223,7 +223,7 @@ export async function renderPosDevicesPane(target, ctx, preset = {}) {
     ]);
     shops = shopRes.data || [];
     if (termRes.error) {
-      holder.innerHTML = `<div class="st-empty" style="color:var(--color-danger);">${esc(termRes.error.message)}<br>Run the 20261130 migration in Supabase first.</div>`;
+      holder.innerHTML = `<div class="st-empty text-danger">${esc(termRes.error.message)}<br>Run the 20261130 migration in Supabase first.</div>`;
       return;
     }
     terminals = termRes.data || [];
@@ -319,7 +319,7 @@ export async function renderPosDevicesPane(target, ctx, preset = {}) {
           <div class="form-group"><label>Platform</label>
             <select name="platform">${Object.entries(PLATFORMS).map(([v, l]) => `<option value="${v}" ${(t?.platform || 'android') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
           ${isEdit && t.device_fingerprint ? '<p class="hint" style="font-size:0.78rem; color:var(--text-muted);">The POS app can also rename this device from its own settings. The newest name wins and both changes are logged.</p>' : ''}
-          <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Save' : 'Add POS'}</button>
+          <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Save' : 'Add POS'}</button>
         </form>`,
       onSubmit: async (fd) => {
         const name = String(fd.name || '').trim();
@@ -355,7 +355,7 @@ export async function renderPosDevicesPane(target, ctx, preset = {}) {
         <div class="st-keybox"><strong>${esc(t.pos_key)}</strong></div>
         <p style="font-size:0.78rem; color:var(--text-muted);">One key works on one device. You can rename the device later in the app and the new name appears here.</p>
         <div style="display:flex; gap:10px; margin-top:16px;">
-          <button type="button" class="btn btn-teal-primary" id="btn-copy-key" style="flex:1;">Copy key</button>
+          <button type="button" class="btn btn-primary grow" id="btn-copy-key">Copy key</button>
           <button type="button" class="btn btn-outline" id="btn-close-key">Done</button>
         </div>`,
     });
@@ -432,7 +432,7 @@ export async function renderPosDevicesPane(target, ctx, preset = {}) {
     const { data, error } = await q;
     const body = document.querySelector('#global-modal .modal-body-content');
     if (!body) return;
-    if (error) { body.innerHTML = `<div class="st-empty" style="color:var(--color-danger);">${esc(error.message)}</div>`; return; }
+    if (error) { body.innerHTML = `<div class="st-empty text-danger">${esc(error.message)}</div>`; return; }
     if (!data.length) { body.innerHTML = '<div class="st-empty">No activity yet.</div>'; return; }
     const names = new Map(terminals.map((x) => [x.id, x.name]));
     body.innerHTML = `<div style="max-height:60vh; overflow-y:auto;">${data.map((e) =>
@@ -478,14 +478,14 @@ export async function renderPrintersPane(target, ctx) {
     <h2 class="st-card-title">Printers</h2>
     <div class="st-card-sub">Thermal receipt printers connected to the POS.</div>
     <div class="st-toolbar" style="padding-top:14px;">
-      <div>${ctx.canManage ? '<button class="btn btn-teal-primary" id="btn-add-printer">Add printer</button>' : ''}</div>
+      <div>${ctx.canManage ? '<button class="btn btn-primary" id="btn-add-printer">Add printer</button>' : ''}</div>
     </div>
-    <div id="printers-table" style="overflow-x:auto;"></div>`;
+    <div class="table-wrap" id="printers-table"></div>`;
 
   async function load() {
     const holder = target.querySelector('#printers-table');
     const { data, error } = await scoped(supabase.from('pos_devices').select('*').order('created_at'));
-    if (error) { holder.innerHTML = `<div class="st-empty" style="color:var(--color-danger);">${esc(error.message)}</div>`; return; }
+    if (error) { holder.innerHTML = `<div class="st-empty text-danger">${esc(error.message)}</div>`; return; }
     if (!data.length) { holder.innerHTML = '<div class="st-empty">No printers added.</div>'; return; }
     holder.innerHTML = `
       <table class="st-table">
@@ -514,19 +514,19 @@ function openPrinterModal(dev, onSaved) {
           <input type="text" name="device_name" required value="${esc(dev?.device_name || '')}" placeholder="Counter 1 receipt printer" /></div>
         <div class="form-group"><label>Identifier code</label>
           <input type="text" name="device_code" required value="${esc(dev?.device_code || `PRN-${Date.now().toString().slice(-4)}`)}" /></div>
-        <div class="form-row" style="display:flex; gap:12px;">
-          <div class="form-group" style="flex:1;"><label>Connection</label>
+        <div class="form-row row">
+          <div class="form-group grow"><label>Connection</label>
             <select name="printer_type">
               <option value="network" ${dev?.printer_type === 'network' ? 'selected' : ''}>Network (TCP/IP)</option>
               <option value="bluetooth" ${dev?.printer_type === 'bluetooth' ? 'selected' : ''}>Bluetooth</option>
               <option value="usb" ${dev?.printer_type === 'usb' ? 'selected' : ''}>USB</option>
             </select></div>
-          <div class="form-group" style="flex:1;"><label>Paper width</label>
+          <div class="form-group grow"><label>Paper width</label>
             <select name="paper_width"><option value="80" ${dev?.paper_width === 80 ? 'selected' : ''}>80mm</option><option value="58" ${dev?.paper_width === 58 ? 'selected' : ''}>58mm</option></select></div>
         </div>
         <div class="form-group"><label>Network IP address (optional)</label>
           <input type="text" name="printer_ip" value="${esc(dev?.printer_ip || '')}" placeholder="192.168.1.150" /></div>
-        <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Update' : 'Save'}</button>
+        <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update' : 'Save'}</button>
       </form>`,
     onSubmit: async (f) => {
       const payload = {

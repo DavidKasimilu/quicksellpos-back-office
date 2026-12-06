@@ -68,7 +68,7 @@ export function createLineGrid({
     const items = matches.map((p, i) => `
       <div class="doc-suggest-item ${i === active ? 'active' : ''}" data-id="${p.id}">
         <span><strong>${esc(p.name)}</strong><br><small>${esc([p.sku, p.barcode].filter(Boolean).join(' | ') || 'no SKU / barcode')}</small></span>
-        <small style="text-align:right;">${showOnHand ? `In stock: ${qtyFmt(stock(p))}<br>` : ''}${showCost ? `Cost: ${money(p.cost_price)}` : ''}</small>
+        <small class="text-right">${showOnHand ? `In stock: ${qtyFmt(stock(p))}<br>` : ''}${showCost ? `Cost: ${money(p.cost_price)}` : ''}</small>
       </div>`).join('');
     const newItem = canCreate
       ? `<div class="doc-suggest-item" data-new="1" style="border-top:1px solid var(--border-subtle);color:var(--teal-600);"><strong>+ New product "${esc(text.trim())}"</strong></div>`
@@ -131,12 +131,12 @@ export function createLineGrid({
     body.innerHTML = lines.map((l, i) => `
       <tr data-i="${i}" class="${rowBad(l) ? 'bad' : ''}">
         <td>${i + 1}</td>
-        <td><strong>${esc(l.product.name)}</strong>${l.product.sku ? `<br><small style="color:var(--text-muted);">${esc(l.product.sku)}</small>` : ''}</td>
+        <td><strong>${esc(l.product.name)}</strong>${l.product.sku ? `<br><small class="text-muted">${esc(l.product.sku)}</small>` : ''}</td>
         ${showOnHand ? `<td class="num">${qtyFmt(stock(l.product))}</td>` : ''}
         <td style="width:120px;"><input type="number" class="lg-qty" min="0" step="any" value="${l.qty}" /></td>
         ${showCost ? `<td style="width:130px;"><input type="number" class="lg-cost" min="0" step="0.01" value="${l.cost}" /></td>
         <td class="num lg-total">${money(l.qty * l.cost)}</td>` : ''}
-        <td><button type="button" class="btn btn-outline btn-sm lg-del" title="Remove" style="color:var(--color-danger);">&times;</button></td>
+        <td><button type="button" class="btn btn-outline btn-sm lg-del text-danger" title="Remove">&times;</button></td>
       </tr>`).join('') || `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">No items yet - search or scan a product above.</td></tr>`;
 
     body.querySelectorAll('tr[data-i]').forEach((tr) => {
@@ -181,7 +181,7 @@ export function createLineGrid({
           <div class="form-group"><label>Selling price *</label><input type="number" id="np-retail" min="0" step="0.01" /></div>
         </div>
         <div style="display:flex;gap:8px;margin-top:12px;">
-          <button type="button" class="btn btn-teal-primary btn-sm" id="np-save">Create and add</button>
+          <button type="button" class="btn btn-primary btn-sm" id="np-save">Create and add</button>
           <button type="button" class="btn btn-outline btn-sm" id="np-cancel">Cancel</button>
         </div>
       </div>`;

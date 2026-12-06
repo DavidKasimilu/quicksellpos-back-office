@@ -1,3 +1,5 @@
+import { confirmDialog } from '../components/Confirm.js';
+import { emptyState, errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -9,22 +11,21 @@ export async function mount(container) {
   let unsubs = [];
 
   container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:600;">Product Categories</h3>
+    <div class="page-bar">
+      <div class="page-bar-meta">
         <span class="badge badge-teal" id="category-count-badge">0 categories</span>
       </div>
-      <div style="display:flex; gap:8px;">
+      <div class="page-bar-actions">
         <button class="btn btn-danger hidden" id="btn-batch-delete-cats">
-          <i data-lucide="trash-2" style="width:16px; height:16px; margin-right:6px;"></i> Delete Selected (<span id="batch-cat-count">0</span>)
+          <i data-lucide="trash-2"></i> Delete Selected (<span id="batch-cat-count">0</span>)
         </button>
-        <button class="btn btn-teal-primary" id="btn-add-category">
-          <i data-lucide="folder-plus" style="width:16px; height:16px; margin-right:6px;"></i> Add Category
+        <button class="btn btn-primary" id="btn-add-category">
+          <i data-lucide="folder-plus"></i> Add Category
         </button>
       </div>
     </div>
 
-    <div class="chart-box" style="padding:0; overflow-x:auto;">
+    <div class="chart-box table-card">
       <div id="categories-table-content"></div>
     </div>
   `;
@@ -42,7 +43,7 @@ export async function mount(container) {
     const tableArea = document.getElementById('categories-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Fetching categories...</p>`;
+    tableArea.innerHTML = loadingState(`Fetching categories...`);
 
     let query = supabase
       .from('categories')
@@ -56,7 +57,7 @@ export async function mount(container) {
     const { data: cats, error } = await query;
 
     if (error) {
-      tableArea.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      tableArea.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -67,12 +68,7 @@ export async function mount(container) {
     updateBatchDeleteButton();
 
     if (!cats || cats.length === 0) {
-      tableArea.innerHTML = `
-        <div style="padding:40px; text-align:center; color:var(--text-muted);">
-          <i data-lucide="folder-open" style="width:48px; height:48px; margin-bottom:12px; stroke-width:1.5;"></i>
-          <p>No active categories found.</p>
-        </div>
-      `;
+      tableArea.innerHTML = emptyState({ icon: 'folder-open', title: `No active categories found.` });
       if (window.lucide) window.lucide.createIcons({ root: container });
       return;
     }
@@ -84,14 +80,14 @@ export async function mount(container) {
             <input type="checkbox" class="cat-select-chk" data-id="${c.id}" />
           </td>
           <td><strong>${c.name}</strong></td>
-          <td>${c.description || '<span style="color:var(--text-muted);">-</span>'}</td>
-          <td style="text-align:right;">
+          <td>${c.description || '<span class="text-muted">-</span>'}</td>
+          <td class="text-right">
             <div style="display:inline-flex; gap:6px;">
               <button class="btn btn-outline btn-sm btn-edit-cat" data-id="${c.id}" title="Edit Category">
-                <i data-lucide="edit-2" style="width:14px; height:14px;"></i>
+                <i data-lucide="edit-2"></i>
               </button>
               <button class="btn btn-outline btn-sm text-danger btn-del-cat" data-id="${c.id}" title="Delete Category">
-                <i data-lucide="trash-2" style="width:14px; height:14px;"></i>
+                <i data-lucide="trash-2"></i>
               </button>
             </div>
           </td>
@@ -108,7 +104,7 @@ export async function mount(container) {
             </th>
             <th>Category Title</th>
             <th>Description</th>
-            <th style="text-align:right;">Actions</th>
+            <th class="text-right">Actions</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
@@ -176,7 +172,7 @@ export async function mount(container) {
     Modal.open({
       title: isEdit ? `Edit Category: ${cat.name}` : 'Create Category',
       content: `
-        <form id="form-cat-save" style="display:flex; flex-direction:column; gap:12px;">
+        <form class="stack" id="form-cat-save">
           <div class="form-group">
             <label>Category Title</label>
             <input type="text" name="name" required value="${cat?.name || ''}" placeholder="e.g. Beverages, Snacks, Electronics" />
@@ -185,7 +181,7 @@ export async function mount(container) {
             <label>Description</label>
             <input type="text" name="description" value="${cat?.description || ''}" placeholder="Short description of this group" />
           </div>
-          <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Update Category' : 'Save Category'}</button>
+          <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update Category' : 'Save Category'}</button>
         </form>
       `,
       onSubmit: async (fd) => {
@@ -215,7 +211,7 @@ export async function mount(container) {
   // Soft Delete Handlers
   // =========================================================================
   async function confirmSoftDeleteCategory(cat) {
-    if (!confirm(`Are you sure you want to delete "${cat.name}"? It can be restored later in Deleted Items.`)) return;
+    if (!(await confirmDialog({ title: 'Delete?', message: `Are you sure you want to delete "${cat.name}"? It can be restored later in Deleted Items.`, confirmLabel: 'Delete', danger: true }))) return;
 
     const user = (await supabase.auth.getUser())?.data?.user;
     const nowIso = new Date().toISOString();
@@ -239,7 +235,7 @@ export async function mount(container) {
 
   async function batchSoftDeleteCategories() {
     if (selectedCategoryIds.size === 0) return;
-    if (!confirm(`Are you sure you want to delete ${selectedCategoryIds.size} selected categories?`)) return;
+    if (!(await confirmDialog({ title: 'Delete?', message: `Are you sure you want to delete ${selectedCategoryIds.size} selected categories?`, confirmLabel: 'Delete', danger: true }))) return;
 
     const user = (await supabase.auth.getUser())?.data?.user;
     const nowIso = new Date().toISOString();

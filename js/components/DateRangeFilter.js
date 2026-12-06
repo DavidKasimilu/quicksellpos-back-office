@@ -136,18 +136,18 @@ export function mountDateRangeFilter(container, { initial, allowFuture = false, 
       </div>
       <div style="display:grid; grid-template-columns:repeat(7, 1fr); gap:2px; margin-bottom:14px;">${cells}</div>
       <div style="display:flex; gap:14px; margin-bottom:14px;">
-        <div style="flex:1;">
+        <div class="grow">
           <label style="display:block; font-size:0.72rem; color:var(--text-muted); margin-bottom:2px;">Start date</label>
           <div style="font-size:0.92rem; color:var(--text-main); border-bottom:1px solid var(--border-subtle); padding-bottom:4px;">${stageStart.replace(/-/g, '/')}</div>
         </div>
-        <div style="flex:1;">
+        <div class="grow">
           <label style="display:block; font-size:0.72rem; color:var(--text-muted); margin-bottom:2px;">End date</label>
           <div style="font-size:0.92rem; color:var(--text-main); border-bottom:1px solid var(--border-subtle); padding-bottom:4px;">${stageEnd.replace(/-/g, '/')}</div>
         </div>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:10px;">
         <button type="button" class="btn btn-outline btn-sm" data-qs-cancel>CANCEL</button>
-        <button type="button" class="btn btn-teal-primary btn-sm" data-qs-apply>APPLY</button>
+        <button type="button" class="btn btn-primary btn-sm" data-qs-apply>APPLY</button>
       </div>`;
 
     if (window.lucide) window.lucide.createIcons({ root: pop });

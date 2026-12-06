@@ -1,3 +1,5 @@
+import { confirmDialog } from '../components/Confirm.js';
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -11,21 +13,20 @@ export async function mount(container) {
   let unsubs = [];
 
   container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:600;">Customer Loyalty & Rewards</h3>
+    <div class="page-bar">
+      <div class="page-bar-meta">
       </div>
-      <div id="loyalty-actions-container"></div>
+      <div class="page-bar-actions" id="loyalty-actions-container"></div>
     </div>
 
     <!-- Navigation Tabs -->
-    <div style="display:flex; gap:8px; border-bottom:1px solid var(--border-subtle); margin-bottom:20px; overflow-x:auto;">
+    <div class="tabs">
       <button class="date-chip active" data-loyalty-tab="members">Member Balances</button>
       <button class="date-chip" data-loyalty-tab="rules">Earning & Redemption Rules</button>
       <button class="date-chip" data-loyalty-tab="logs">Points Activity Log</button>
     </div>
 
-    <div class="chart-box" style="padding:0; overflow-x:auto;">
+    <div class="chart-box table-card">
       <div id="loyalty-table-content"></div>
     </div>
   `;
@@ -45,20 +46,20 @@ export async function mount(container) {
     const tableArea = document.getElementById('loyalty-table-content');
     if (!actionArea || !tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Fetching ${activeTab} data...</p>`;
+    tableArea.innerHTML = loadingState(`Fetching ${activeTab} data...`);
 
     if (activeTab === 'members') {
       actionArea.innerHTML = `
-        <button class="btn btn-teal-primary" id="btn-adjust-points">
-          <i data-lucide="plus-circle" style="width:16px; height:16px; margin-right:6px;"></i> Issue / Redeem Points
+        <button class="btn btn-primary" id="btn-adjust-points">
+          <i data-lucide="plus-circle"></i> Issue / Redeem Points
         </button>
       `;
       document.getElementById('btn-adjust-points').onclick = () => openAdjustPointsModal();
       await renderMembersTable(tableArea);
     } else if (activeTab === 'rules') {
       actionArea.innerHTML = `
-        <button class="btn btn-teal-primary" id="btn-add-rule">
-          <i data-lucide="settings" style="width:16px; height:16px; margin-right:6px;"></i> Add Loyalty Rule
+        <button class="btn btn-primary" id="btn-add-rule">
+          <i data-lucide="settings"></i> Add Loyalty Rule
         </button>
       `;
       document.getElementById('btn-add-rule').onclick = () => openRuleModal();
@@ -85,7 +86,7 @@ export async function mount(container) {
 
     const { data: customers, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -132,7 +133,7 @@ export async function mount(container) {
 
     const { data: rules, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -166,7 +167,7 @@ export async function mount(container) {
 
     const { data: logs, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -222,21 +223,21 @@ export async function mount(container) {
     Modal.open({
       title: 'Issue / Redeem Loyalty Points',
       content: `
-        <form id="form-adjust-points" style="display:flex; flex-direction:column; gap:12px;">
+        <form class="stack" id="form-adjust-points">
           <div class="form-group">
             <label>Select Customer</label>
             <select name="customer_id" required>${customerOpts}</select>
           </div>
 
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
+          <div class="form-row row">
+            <div class="form-group grow">
               <label>Action Type</label>
               <select name="transaction_type" required>
                 <option value="earned">Issue Points (+)</option>
                 <option value="redeemed">Redeem Points (-)</option>
               </select>
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>Points Quantity</label>
               <input type="number" min="1" name="points" placeholder="e.g. 50" required />
             </div>
@@ -247,7 +248,7 @@ export async function mount(container) {
             <input type="text" name="description" placeholder="e.g. Promotional bonus / Checkout redemption" required />
           </div>
 
-          <button type="submit" class="btn btn-teal-primary btn-block" style="margin-top:8px;">Process Points Update</button>
+          <button type="submit" class="btn btn-primary btn-block mt-2">Process Points Update</button>
         </form>
       `,
       onSubmit: async (fd) => {
@@ -290,31 +291,31 @@ export async function mount(container) {
     Modal.open({
       title: isEdit ? `Edit Rule: ${rule.rule_name}` : 'Add Loyalty Rule',
       content: `
-        <form id="form-rule-save" style="display:flex; flex-direction:column; gap:12px;">
+        <form class="stack" id="form-rule-save">
           <div class="form-group">
             <label>Rule Program Name</label>
             <input type="text" name="rule_name" required value="${rule?.rule_name || ''}" placeholder="Standard Purchase Rewards" />
           </div>
 
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
+          <div class="form-row row">
+            <div class="form-group grow">
               <label>Spend Amount Per 1 Point (${currency})</label>
               <input type="number" step="0.01" name="spend_amount_per_point" required value="${rule?.spend_amount_per_point || 100}" />
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>1 Point Cash Value (${currency})</label>
               <input type="number" step="0.01" name="point_redemption_value" required value="${rule?.point_redemption_value || 1}" />
             </div>
           </div>
 
           <div class="form-group">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <label class="check-row">
               <input type="checkbox" name="is_active" ${rule?.is_active !== false ? 'checked' : ''} />
               Enable Rule
             </label>
           </div>
 
-          <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Update Rule' : 'Save Rule'}</button>
+          <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update Rule' : 'Save Rule'}</button>
         </form>
       `,
       onSubmit: async (fd) => {
@@ -340,7 +341,7 @@ export async function mount(container) {
   }
 
   async function deleteRule(ruleId) {
-    if (!confirm('Are you sure you want to delete this rule?')) return;
+    if (!(await confirmDialog({ title: 'Delete?', message: 'Are you sure you want to delete this rule?', confirmLabel: 'Delete', danger: true }))) return;
     const { error } = await supabase.from('loyalty_rules').delete().eq('id', ruleId);
     if (error) Toast.error(error.message);
     else {

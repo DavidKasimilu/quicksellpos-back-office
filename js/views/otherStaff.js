@@ -1,3 +1,4 @@
+import { loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -31,25 +32,25 @@ export async function mount(container, _tab, query) {
 async function mountList(container) {
   setTitle('Service staff');
   const canManage = hasRight('employees.manage');
-  container.innerHTML = '<p style="padding:24px; color:var(--text-muted);">Loading...</p>';
+  container.innerHTML = loadingState(`Loading...`);
 
   const { data, error } = await scoped(
     supabase.from('store_staff').select('*').is('deleted_at', null).order('full_name')
   );
   if (error) {
-    container.innerHTML = `<div class="form-card"><p style="color:var(--color-danger);">${esc(error.message)}</p></div>`;
+    container.innerHTML = `<div class="form-card"><p class="text-danger">${esc(error.message)}</p></div>`;
     return;
   }
   const rows = data || [];
 
   if (!rows.length) {
     container.innerHTML = `
-      <div class="chart-box form-page" style="padding:0;">
+      <div class="chart-box form-page flush">
         <div class="empty-state">
           <div class="empty-icon"><i data-lucide="users-round"></i></div>
           <h4>Service staff</h4>
           <p>The POS system defines 'Service Staff' as non-POS users (e.g., waiters, hairdressers, salespersons) engaged in business activities. Assigning them to receipts aids in commission report generation.</p>
-          ${canManage ? '<button class="btn btn-teal-primary" id="btn-new-staff">Create service staff</button>' : ''}
+          ${canManage ? '<button class="btn btn-primary" id="btn-new-staff">Create service staff</button>' : ''}
         </div>
       </div>`;
     if (window.lucide) window.lucide.createIcons({ root: container });
@@ -60,16 +61,16 @@ async function mountList(container) {
 
   let search = '';
   container.innerHTML = `
-    <div class="chart-box" style="padding:0;">
+    <div class="chart-box flush">
       <div class="page-toolbar">
-        <div>${canManage ? '<button class="btn btn-teal-primary" id="btn-new-staff">Create service staff</button>' : ''}</div>
+        <div>${canManage ? '<button class="btn btn-primary" id="btn-new-staff">Create service staff</button>' : ''}</div>
         <div class="toolbar-icons">
           <input type="search" class="toolbar-search hidden" id="staff-search" placeholder="Search service staff" />
           <button type="button" class="toolbar-icon-btn" id="staff-search-toggle" title="Search"><i data-lucide="search"></i></button>
           <button type="button" class="toolbar-icon-btn" id="staff-refresh" title="Refresh"><i data-lucide="refresh-cw"></i></button>
         </div>
       </div>
-      <div id="staff-table" style="overflow-x:auto;"></div>
+      <div class="table-wrap" id="staff-table"></div>
     </div>`;
   if (window.lucide) window.lucide.createIcons({ root: container });
 
@@ -120,7 +121,7 @@ async function mountForm(container, editId) {
     container.innerHTML = '<div class="form-card form-page"><h3>No access</h3><p style="color:var(--text-muted); font-size:0.875rem;">Your role does not include the right to manage staff.</p></div>';
     return;
   }
-  container.innerHTML = '<p style="padding:24px; color:var(--text-muted);">Loading...</p>';
+  container.innerHTML = loadingState(`Loading...`);
 
   const [typesRes, itemRes, maxRes] = await Promise.all([
     scoped(supabase.from('service_staff_types').select('id, name').order('name')),
@@ -170,7 +171,7 @@ async function mountForm(container, editId) {
         <div class="form-footer">
           ${isEdit ? '<div class="footer-left"><button type="button" class="btn btn-outline text-danger" id="btn-del">Delete</button></div>' : ''}
           <button type="button" class="btn btn-outline" id="btn-cancel">Cancel</button>
-          <button type="submit" class="btn btn-teal-primary" id="btn-save" ${isEdit ? '' : 'disabled'}>Save</button>
+          <button type="submit" class="btn btn-primary" id="btn-save" ${isEdit ? '' : 'disabled'}>Save</button>
         </div>
       </div>
     </form>`;
@@ -205,7 +206,7 @@ async function mountForm(container, editId) {
     Modal.open({
       title: 'Create new type',
       content: `<form id="form-new-type"><div class="form-group"><label>Type name</label><input type="text" name="name" required maxlength="60" placeholder="e.g. Waiter" /></div>
-        <button type="submit" class="btn btn-teal-primary btn-block">Create type</button></form>`,
+        <button type="submit" class="btn btn-primary btn-block">Create type</button></form>`,
       onSubmit: async (fd) => {
         const name = String(fd.name || '').trim();
         if (!name) return false;

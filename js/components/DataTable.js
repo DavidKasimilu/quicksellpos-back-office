@@ -19,7 +19,7 @@ export function renderDataTable({ targetId, columns, data = [], onAction, onRowC
 
   const theadCols = columns
     .map((c) => `<th style="${c.align ? `text-align:${c.align};` : ''} ${stickyStyle(c)}">${c.label}</th>`)
-    .join('') + (onAction ? '<th style="text-align: right;">Actions</th>' : '');
+    .join('') + (onAction ? '<th class="text-right">Actions</th>' : '');
 
   const tbodyRows = data
     .map((row) => {
@@ -31,7 +31,7 @@ export function renderDataTable({ targetId, columns, data = [], onAction, onRowC
         .join('');
 
       const actionBtn = onAction
-        ? `<td style="text-align: right;">
+        ? `<td class="text-right">
             <button class="btn btn-outline btn-sm" data-row-id="${row.id}" data-action="edit">
               ${actionLabel}
             </button>

@@ -1,3 +1,5 @@
+import { confirmDialog } from '../components/Confirm.js';
+import { emptyState, errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -9,22 +11,21 @@ export async function mount(container) {
   let unsubs = [];
 
   container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:600;">Units of Measurement (UOM)</h3>
+    <div class="page-bar">
+      <div class="page-bar-meta">
         <span class="badge badge-teal" id="uom-count-badge">0 units</span>
       </div>
-      <div style="display:flex; gap:8px;">
+      <div class="page-bar-actions">
         <button class="btn btn-danger hidden" id="btn-batch-delete-uom">
-          <i data-lucide="trash-2" style="width:16px; height:16px; margin-right:6px;"></i> Delete Selected (<span id="batch-uom-count">0</span>)
+          <i data-lucide="trash-2"></i> Delete Selected (<span id="batch-uom-count">0</span>)
         </button>
-        <button class="btn btn-teal-primary" id="btn-add-uom">
-          <i data-lucide="scale" style="width:16px; height:16px; margin-right:6px;"></i> Add Unit
+        <button class="btn btn-primary" id="btn-add-uom">
+          <i data-lucide="scale"></i> Add Unit
         </button>
       </div>
     </div>
 
-    <div class="chart-box" style="padding:0; overflow-x:auto;">
+    <div class="chart-box table-card">
       <div id="uom-table-content"></div>
     </div>
   `;
@@ -42,7 +43,7 @@ export async function mount(container) {
     const tableArea = document.getElementById('uom-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Fetching measurement units...</p>`;
+    tableArea.innerHTML = loadingState(`Fetching measurement units...`);
 
     let query = supabase
       .from('measurement_units')
@@ -54,7 +55,7 @@ export async function mount(container) {
     const { data: uoms, error } = await query;
 
     if (error) {
-      tableArea.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      tableArea.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -65,12 +66,7 @@ export async function mount(container) {
     updateBatchDeleteButton();
 
     if (!uoms || uoms.length === 0) {
-      tableArea.innerHTML = `
-        <div style="padding:40px; text-align:center; color:var(--text-muted);">
-          <i data-lucide="scale" style="width:48px; height:48px; margin-bottom:12px; stroke-width:1.5;"></i>
-          <p>No measurement units configured.</p>
-        </div>
-      `;
+      tableArea.innerHTML = emptyState({ icon: 'scale', title: `No measurement units configured.` });
       if (window.lucide) window.lucide.createIcons({ root: container });
       return;
     }
@@ -88,13 +84,13 @@ export async function mount(container) {
               ${u.is_active !== false ? 'ACTIVE' : 'INACTIVE'}
             </span>
           </td>
-          <td style="text-align:right;">
+          <td class="text-right">
             <div style="display:inline-flex; gap:6px;">
               <button class="btn btn-outline btn-sm btn-edit-uom" data-id="${u.id}" title="Edit Unit">
-                <i data-lucide="edit-2" style="width:14px; height:14px;"></i>
+                <i data-lucide="edit-2"></i>
               </button>
               <button class="btn btn-outline btn-sm text-danger btn-del-uom" data-id="${u.id}" title="Delete Unit">
-                <i data-lucide="trash-2" style="width:14px; height:14px;"></i>
+                <i data-lucide="trash-2"></i>
               </button>
             </div>
           </td>
@@ -112,7 +108,7 @@ export async function mount(container) {
             <th>Unit Name</th>
             <th>Short Code / Symbol</th>
             <th>Status</th>
-            <th style="text-align:right;">Actions</th>
+            <th class="text-right">Actions</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
@@ -181,7 +177,7 @@ export async function mount(container) {
     Modal.open({
       title: isEdit ? `Edit Unit: ${uom.name}` : 'Register Unit of Measurement',
       content: `
-        <form id="form-uom-save" style="display:flex; flex-direction:column; gap:12px;">
+        <form class="stack" id="form-uom-save">
           <div class="form-group">
             <label>Unit Full Name</label>
             <input type="text" name="name" required value="${uom?.name || ''}" placeholder="e.g. Kilogram, Litre, Pieces, Meter" />
@@ -190,7 +186,7 @@ export async function mount(container) {
             <label>Short Code / Symbol</label>
             <input type="text" name="short_code" required value="${uom?.short_code || ''}" placeholder="e.g. kg, l, pcs, m" />
           </div>
-          <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Update Unit' : 'Save Unit'}</button>
+          <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update Unit' : 'Save Unit'}</button>
         </form>
       `,
       onSubmit: async (fd) => {
@@ -219,7 +215,7 @@ export async function mount(container) {
   // Delete Handlers
   // =========================================================================
   async function confirmDeleteUOM(uom) {
-    if (!confirm(`Are you sure you want to delete measurement unit "${uom.name}"?`)) return;
+    if (!(await confirmDialog({ title: 'Delete?', message: `Are you sure you want to delete measurement unit "${uom.name}"?`, confirmLabel: 'Delete', danger: true }))) return;
 
     const { error } = await supabase.from('measurement_units').delete().eq('id', uom.id);
 
@@ -233,7 +229,7 @@ export async function mount(container) {
 
   async function batchDeleteUOMs() {
     if (selectedUnitIds.size === 0) return;
-    if (!confirm(`Are you sure you want to delete ${selectedUnitIds.size} selected measurement units?`)) return;
+    if (!(await confirmDialog({ title: 'Delete?', message: `Are you sure you want to delete ${selectedUnitIds.size} selected measurement units?`, confirmLabel: 'Delete', danger: true }))) return;
 
     const idsToDel = Array.from(selectedUnitIds);
 

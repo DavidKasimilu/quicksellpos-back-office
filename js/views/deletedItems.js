@@ -1,3 +1,5 @@
+import { confirmDialog } from '../components/Confirm.js';
+import { emptyState, errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Toast } from '../components/Toast.js';
@@ -7,21 +9,20 @@ export async function mount(container) {
   let unsubs = [];
 
   container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:600;">Deleted Items Archive</h3>
+    <div class="page-bar">
+      <div class="page-bar-meta">
         <span class="badge badge-teal" id="deleted-count-badge">0 items</span>
       </div>
       
       <!-- Filter Controls -->
-      <div style="display:flex; gap:8px;">
+      <div class="page-bar-actions">
         <button class="date-chip active" data-filter="all">All Items</button>
         <button class="date-chip" data-filter="product">Products</button>
         <button class="date-chip" data-filter="category">Categories</button>
       </div>
     </div>
 
-    <div class="chart-box" style="padding:0; overflow-x:auto;">
+    <div class="chart-box table-card">
       <div id="deleted-table-content"></div>
     </div>
   `;
@@ -40,11 +41,11 @@ export async function mount(container) {
     const tableArea = document.getElementById('deleted-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Fetching deleted items archive...</p>`;
+    tableArea.innerHTML = loadingState(`Fetching deleted items archive...`);
 
     const shopId = globalState.activeShopId;
     if (!shopId) {
-      tableArea.innerHTML = `<p style="padding:20px; color:var(--text-muted);">No active shop selected.</p>`;
+      tableArea.innerHTML = emptyState({ icon: 'inbox', title: `No active shop selected.` });
       return;
     }
 
@@ -54,7 +55,7 @@ export async function mount(container) {
     });
 
     if (error) {
-      tableArea.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      tableArea.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -68,12 +69,7 @@ export async function mount(container) {
     if (countBadge) countBadge.textContent = `${filteredItems.length} items`;
 
     if (filteredItems.length === 0) {
-      tableArea.innerHTML = `
-        <div style="padding:40px; text-align:center; color:var(--text-muted);">
-          <i data-lucide="trash-2" style="width:48px; height:48px; margin-bottom:12px; stroke-width:1.5;"></i>
-          <p>No deleted items found in archive.</p>
-        </div>
-      `;
+      tableArea.innerHTML = emptyState({ icon: 'trash-2', title: `No deleted items found in archive.` });
       if (window.lucide) window.lucide.createIcons({ root: container });
       return;
     }
@@ -91,12 +87,12 @@ export async function mount(container) {
         <tr data-item-id="${item.item_id}">
           <td><strong>${item.item_name}</strong></td>
           <td>${typeBadge}</td>
-          <td><span style="font-size:0.8rem; color:var(--text-muted);">${item.details || '-'}</span></td>
+          <td><span class="text-note">${item.details || '-'}</span></td>
           <td style="font-size:0.8rem;">${formattedDate}</td>
           <td style="font-size:0.8rem;">${item.deleted_by_name || 'System'}</td>
-          <td style="text-align:right;">
-            <button class="btn btn-teal-primary btn-sm btn-restore-item" data-id="${item.item_id}" data-type="${item.item_type}" data-name="${item.item_name}">
-              <i data-lucide="rotate-ccw" style="width:13px; height:13px; margin-right:4px;"></i> Restore
+          <td class="text-right">
+            <button class="btn btn-primary btn-sm btn-restore-item" data-id="${item.item_id}" data-type="${item.item_type}" data-name="${item.item_name}">
+              <i data-lucide="rotate-ccw"></i> Restore
             </button>
           </td>
         </tr>
@@ -112,7 +108,7 @@ export async function mount(container) {
             <th>Details / SKU</th>
             <th>Deleted On</th>
             <th>Deleted By</th>
-            <th style="text-align:right;">Action</th>
+            <th class="text-right">Action</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
@@ -133,7 +129,7 @@ export async function mount(container) {
   }
 
   async function restoreItem(itemId, itemType, itemName) {
-    if (!confirm(`Are you sure you want to restore "${itemName}" back to active catalog?`)) return;
+    if (!(await confirmDialog({ title: 'Restore?', message: `Are you sure you want to restore "${itemName}" back to active catalog?`, confirmLabel: 'Restore' }))) return;
 
     const { data: success, error } = await supabase.rpc('restore_deleted_item', {
       p_item_id: itemId,

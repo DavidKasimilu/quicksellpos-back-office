@@ -1,3 +1,5 @@
+import { confirmDialog } from '../components/Confirm.js';
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -9,19 +11,18 @@ export async function mount(container) {
   let unsubs = [];
 
   container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:600;">Productions & Manufacturing</h3>
+    <div class="page-bar">
+      <div class="page-bar-meta">
         <span class="badge badge-teal" id="productions-count-badge">0 batches</span>
       </div>
-      <div>
-        <button class="btn btn-teal-primary" id="btn-record-production">
-          <i data-lucide="factory" style="width:16px; height:16px; margin-right:6px;"></i> Record Production Batch
+      <div class="page-bar-actions">
+        <button class="btn btn-primary" id="btn-record-production">
+          <i data-lucide="factory"></i> Record Production Batch
         </button>
       </div>
     </div>
 
-    <div class="chart-box" style="padding:0; overflow-x:auto;">
+    <div class="chart-box table-card">
       <div id="productions-table-content"></div>
     </div>
   `;
@@ -32,7 +33,7 @@ export async function mount(container) {
     const tableArea = document.getElementById('productions-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Loading production batch logs...</p>`;
+    tableArea.innerHTML = loadingState(`Loading production batch logs...`);
 
     let query = supabase
       .from('productions')
@@ -44,7 +45,7 @@ export async function mount(container) {
     const { data: batches, error } = await query;
 
     if (error) {
-      tableArea.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      tableArea.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -80,7 +81,7 @@ export async function mount(container) {
 
   // Delete Production Record
   async function deleteProductionBatch(batchId) {
-    if (!confirm('Are you sure you want to delete this production batch record? Note: Stock levels will not be reverted automatically.')) return;
+    if (!(await confirmDialog({ title: 'Delete?', message: 'Are you sure you want to delete this production batch record? Note: Stock levels will not be reverted automatically.', confirmLabel: 'Delete', danger: true }))) return;
 
     const { error } = await supabase.from('productions').delete().eq('id', batchId);
     if (error) {
@@ -109,18 +110,18 @@ export async function mount(container) {
     Modal.open({
       title: 'Record Production Batch',
       content: `
-        <form id="form-create-production" style="display:flex; flex-direction:column; gap:12px;">
+        <form class="stack" id="form-create-production">
           <div class="form-group">
             <label>Batch Reference #</label>
             <input type="text" name="batch_number" value="${batchNumber}" readonly class="input-disabled" />
           </div>
 
-          <div class="form-row" style="display:flex; gap:12px;">
+          <div class="form-row row">
             <div class="form-group" style="flex:2;">
               <label>Select Produced Good</label>
               <select name="product_id" required>${productOpts}</select>
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>Quantity Yield</label>
               <input type="number" step="0.01" min="0.01" name="quantity_produced" placeholder="e.g. 50" required />
             </div>
@@ -131,7 +132,7 @@ export async function mount(container) {
             <input type="text" name="notes" placeholder="e.g. Morning bakery production run" />
           </div>
 
-          <button type="submit" class="btn btn-teal-primary btn-block" style="margin-top:8px;">Save Batch & Increase Stock</button>
+          <button type="submit" class="btn btn-primary btn-block mt-2">Save Batch & Increase Stock</button>
         </form>
       `,
       onSubmit: async (fd) => {

@@ -1,3 +1,5 @@
+import { errorState } from '../../components/States.js';
+import { confirmDialog } from '../../components/Confirm.js';
 import { supabase } from '../../supabaseClient.js';
 import { globalState } from '../../state.js';
 import { Modal } from '../../components/Modal.js';
@@ -50,18 +52,18 @@ export async function renderReceiptDesignerPane(target) {
             <textarea name="footer_text" rows="3">${template.footer_text || ''}</textarea>
           </div>
           <div class="form-group">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <label class="check-row">
               <input type="checkbox" name="show_tax_breakdown" ${template.show_tax_breakdown ? 'checked' : ''} />
               Print itemized tax calculations
             </label>
           </div>
           <div class="form-group">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <label class="check-row">
               <input type="checkbox" name="show_cashier_name" ${template.show_cashier_name ? 'checked' : ''} />
               Display Serving Cashier's Name
             </label>
           </div>
-          <button type="submit" class="btn btn-teal-primary btn-block">Save Receipt Layout</button>
+          <button type="submit" class="btn btn-primary btn-block">Save Receipt Layout</button>
         </form>
       </div>
 
@@ -169,12 +171,12 @@ export async function renderQrReceiptPane(target, settingsRow) {
           <input type="text" name="custom_url" value="${qrCfg.custom_url || ''}" placeholder="https://yourstore.co.ke/verify" />
         </div>
 
-        <div class="form-row" style="display:flex; gap:12px;">
+        <div class="form-row row">
           <div class="form-group" style="flex:2;">
             <label>Caption Below QR Code</label>
             <input type="text" name="label_text" value="${qrCfg.label_text || ''}" placeholder="Scan to verify receipt" />
           </div>
-          <div class="form-group" style="flex:1;">
+          <div class="form-group grow">
             <label>QR Size (px)</label>
             <select name="qr_size">
               <option value="96" ${Number(qrCfg.qr_size) === 96 ? 'selected' : ''}>Small (96px)</option>
@@ -184,7 +186,7 @@ export async function renderQrReceiptPane(target, settingsRow) {
           </div>
         </div>
 
-        <button type="submit" class="btn btn-teal-primary">Save QR Code Settings</button>
+        <button type="submit" class="btn btn-primary">Save QR Code Settings</button>
       </form>
 
       <div style="width:240px; background:#fff; border:1px dashed #94a3b8; border-radius:8px; padding:20px; text-align:center; height:fit-content;">
@@ -222,12 +224,12 @@ export async function renderQrReceiptPane(target, settingsRow) {
 // =========================================================================
 export async function renderPaymentTypesPane(target) {
   target.innerHTML = `
-    <div class="settings-pane-header" style="display:flex; justify-content:space-between; align-items:center;">
+    <div class="settings-pane-header row-between">
       <div>
         <h2>Payment types</h2>
         <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Configure Cash, M-PESA Till/Paybill, Card, and Bank channels.</p>
       </div>
-      <button class="btn btn-teal-primary btn-sm" id="btn-add-payment-method">
+      <button class="btn btn-primary btn-sm" id="btn-add-payment-method">
         <i data-lucide="plus"></i> Add Payment Type
       </button>
     </div>
@@ -240,7 +242,7 @@ export async function renderPaymentTypesPane(target) {
 
     const { data: methods, error } = await query;
     if (error) {
-      document.getElementById('settings-payments-table').innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      document.getElementById('settings-payments-table').innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -287,13 +289,13 @@ function openPaymentMethodModal(item, onSaved) {
           <input type="text" name="account_number" value="${item?.account_number || ''}" placeholder="e.g. 522522" />
         </div>
         <div class="form-group">
-          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <label class="check-row">
             <input type="checkbox" name="is_enabled" ${item?.is_enabled !== false ? 'checked' : ''} />
             Enable on Cashier Registers
           </label>
         </div>
         <div style="display:flex; gap:10px;">
-          <button type="submit" class="btn btn-teal-primary" style="flex:1;">${isEdit ? 'Update Channel' : 'Save Channel'}</button>
+          <button type="submit" class="btn btn-primary grow">${isEdit ? 'Update Channel' : 'Save Channel'}</button>
           ${isEdit ? `<button type="button" id="btn-del-paymethod" class="btn btn-outline text-danger">Delete</button>` : ''}
         </div>
       </form>
@@ -324,7 +326,7 @@ function openPaymentMethodModal(item, onSaved) {
       const delBtn = document.getElementById('btn-del-paymethod');
       if (delBtn) {
         delBtn.onclick = async () => {
-          if (!confirm(`Delete payment type "${item.display_name}"?`)) return;
+          if (!(await confirmDialog({ title: 'Delete?', message: `Delete payment type "${item.display_name}"?`, confirmLabel: 'Delete', danger: true }))) return;
           const { error } = await supabase.from('store_payment_methods').delete().eq('id', item.id);
           if (error) Toast.error(error.message);
           else {

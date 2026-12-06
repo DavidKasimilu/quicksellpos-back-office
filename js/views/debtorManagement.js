@@ -1,3 +1,4 @@
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -11,20 +12,19 @@ export async function mount(container) {
   let unsubs = [];
 
   container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:600;">Debtor & Customer Credit Management</h3>
+    <div class="page-bar">
+      <div class="page-bar-meta">
       </div>
-      <div id="debtor-actions-container"></div>
+      <div class="page-bar-actions" id="debtor-actions-container"></div>
     </div>
 
     <!-- Navigation Sub-tabs -->
-    <div style="display:flex; gap:8px; border-bottom:1px solid var(--border-subtle); margin-bottom:20px; overflow-x:auto;">
+    <div class="tabs">
       <button class="date-chip active" data-debtor-tab="debtors">Debtor Accounts & Balances</button>
       <button class="date-chip" data-debtor-tab="settlements">Debt Settlement History</button>
     </div>
 
-    <div class="chart-box" style="padding:0; overflow-x:auto;">
+    <div class="chart-box table-card">
       <div id="debtor-table-content"></div>
     </div>
   `;
@@ -44,12 +44,12 @@ export async function mount(container) {
     const tableArea = document.getElementById('debtor-table-content');
     if (!actionArea || !tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Fetching ${activeTab} records...</p>`;
+    tableArea.innerHTML = loadingState(`Fetching ${activeTab} records...`);
 
     if (activeTab === 'debtors') {
       actionArea.innerHTML = `
-        <button class="btn btn-teal-primary" id="btn-record-debt-payment">
-          <i data-lucide="hand-coins" style="width:16px; height:16px; margin-right:6px;"></i> Post Customer Settlement
+        <button class="btn btn-primary" id="btn-record-debt-payment">
+          <i data-lucide="hand-coins"></i> Post Customer Settlement
         </button>
       `;
       document.getElementById('btn-record-debt-payment').onclick = () => openDebtSettlementModal();
@@ -77,7 +77,7 @@ export async function mount(container) {
 
     const { data: debtors, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -125,7 +125,7 @@ export async function mount(container) {
 
     const { data: settlements, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -169,18 +169,18 @@ export async function mount(container) {
     Modal.open({
       title: 'Post Customer Debt Settlement',
       content: `
-        <form id="form-debtor-settlement" style="display:flex; flex-direction:column; gap:12px;">
+        <form class="stack" id="form-debtor-settlement">
           <div class="form-group">
             <label>Select Debtor Customer</label>
             <select name="customer_id" required>${debtorOpts}</select>
           </div>
 
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
+          <div class="form-row row">
+            <div class="form-group grow">
               <label>Amount Paid (${currency})</label>
               <input type="number" step="0.01" min="1" name="amount_paid" value="${initialAmount}" required />
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>Payment Channel</label>
               <select name="payment_method">
                 <option value="cash">Cash</option>
@@ -201,7 +201,7 @@ export async function mount(container) {
             <input type="text" name="notes" placeholder="e.g. Cleared pending invoice balance" />
           </div>
 
-          <button type="submit" class="btn btn-teal-primary btn-block" style="margin-top:8px;">Confirm & Reduce Debtor Balance</button>
+          <button type="submit" class="btn btn-primary btn-block mt-2">Confirm & Reduce Debtor Balance</button>
         </form>
       `,
       onSubmit: async (fd) => {

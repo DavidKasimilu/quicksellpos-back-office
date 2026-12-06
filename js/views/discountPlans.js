@@ -1,3 +1,5 @@
+import { confirmDialog } from '../components/Confirm.js';
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -10,19 +12,18 @@ export async function mount(container) {
   let unsubs = [];
 
   container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:600;">Promotional Discount Plans</h3>
+    <div class="page-bar">
+      <div class="page-bar-meta">
         <span class="badge badge-teal" id="discount-plans-count-badge">0 active plans</span>
       </div>
-      <div>
-        <button class="btn btn-teal-primary" id="btn-add-discount-plan">
-          <i data-lucide="plus" style="width:16px; height:16px; margin-right:6px;"></i> Create Discount Plan
+      <div class="page-bar-actions">
+        <button class="btn btn-primary" id="btn-add-discount-plan">
+          <i data-lucide="plus"></i> Create Discount Plan
         </button>
       </div>
     </div>
 
-    <div class="chart-box" style="padding:0; overflow-x:auto;">
+    <div class="chart-box table-card">
       <div id="discount-plans-table-content"></div>
     </div>
   `;
@@ -33,7 +34,7 @@ export async function mount(container) {
     const tableArea = document.getElementById('discount-plans-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Fetching promotional discount plans...</p>`;
+    tableArea.innerHTML = loadingState(`Fetching promotional discount plans...`);
 
     let query = supabase
       .from('discount_plans')
@@ -46,7 +47,7 @@ export async function mount(container) {
     const { data: plans, error } = await query;
 
     if (error) {
-      tableArea.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      tableArea.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -94,45 +95,45 @@ export async function mount(container) {
     Modal.open({
       title: isEdit ? `Edit Discount Plan: ${plan.name}` : 'Create Discount Plan',
       content: `
-        <form id="form-discount-plan-save" style="display:flex; flex-direction:column; gap:12px;">
+        <form class="stack" id="form-discount-plan-save">
           <div class="form-group">
             <label>Discount Plan Title</label>
             <input type="text" name="name" required value="${plan?.name || ''}" placeholder="e.g. Black Friday Special / Bulk Buy Deal" />
           </div>
 
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
+          <div class="form-row row">
+            <div class="form-group grow">
               <label>Discount Method</label>
               <select name="discount_type" required>
                 <option value="percentage" ${plan?.discount_type === 'percentage' ? 'selected' : ''}>Percentage (%)</option>
                 <option value="fixed" ${plan?.discount_type === 'fixed' ? 'selected' : ''}>Fixed Amount (${currency})</option>
               </select>
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>Discount Amount / Rate</label>
               <input type="number" step="0.01" min="0.01" name="discount_value" required value="${plan?.discount_value || ''}" placeholder="e.g. 10" />
             </div>
           </div>
 
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
+          <div class="form-row row">
+            <div class="form-group grow">
               <label>Min Minimum Item Qty</label>
               <input type="number" min="1" name="min_quantity" value="${plan?.min_quantity || 1}" placeholder="1" />
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>Promo Code (Optional)</label>
               <input type="text" name="promo_code" value="${plan?.promo_code || ''}" placeholder="e.g. SAVE10" />
             </div>
           </div>
 
           <div class="form-group">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <label class="check-row">
               <input type="checkbox" name="is_active" ${plan?.is_active !== false ? 'checked' : ''} />
               Enable active discount scheme on checkout
             </label>
           </div>
 
-          <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Update Plan' : 'Save Discount Plan'}</button>
+          <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update Plan' : 'Save Discount Plan'}</button>
         </form>
       `,
       onSubmit: async (fd) => {
@@ -170,7 +171,7 @@ export async function mount(container) {
 
   // Soft Delete Discount Plan
   async function confirmSoftDeleteDiscountPlan(plan) {
-    if (!confirm(`Are you sure you want to delete discount plan "${plan.name}"?`)) return;
+    if (!(await confirmDialog({ title: 'Delete?', message: `Are you sure you want to delete discount plan "${plan.name}"?`, confirmLabel: 'Delete', danger: true }))) return;
 
     const user = (await supabase.auth.getUser())?.data?.user;
 

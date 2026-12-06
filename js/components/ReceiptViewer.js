@@ -36,7 +36,7 @@ export async function openReceiptDetail(orderId) {
   const itemsRows = (items || []).map((i) => `
       <tr>
         <td style="padding:6px 0;">${esc(i.product_name)}</td>
-        <td style="text-align:right;">${esc(i.quantity)} x ${money(i.unit_price)}</td>
+        <td class="text-right">${esc(i.quantity)} x ${money(i.unit_price)}</td>
         <td style="text-align:right; font-weight:600;">${money(i.total)} ${esc(currency)}</td>
       </tr>`).join('');
 
@@ -44,7 +44,7 @@ export async function openReceiptDetail(orderId) {
   const paymentsRows = (payments || []).map((p) => `
       <tr>
         <td style="padding:2px 0; color:var(--text-muted);">${esc(METHOD_LABELS[p.payment_method] || p.payment_method)}${p.reference_code ? ` (${esc(p.reference_code)})` : ''}</td>
-        <td style="text-align:right;">${money(p.amount)} ${esc(currency)}</td>
+        <td class="text-right">${money(p.amount)} ${esc(currency)}</td>
       </tr>`).join('');
   const balanceDue = Number(order.total || 0) - totalPaid;
 
@@ -78,14 +78,14 @@ export async function openReceiptDetail(orderId) {
           <button id="btn-single-pdf" class="btn btn-outline" style="flex:1; min-width:120px;">Export PDF</button>
           <button id="btn-print-usb" class="btn btn-outline" style="flex:1; min-width:120px;">WebUSB Print</button>
           <button id="btn-print-bt" class="btn btn-outline" style="flex:1; min-width:120px;">Bluetooth Print</button>
-          <button id="btn-print-fallback" class="btn btn-teal-primary" style="flex:1; min-width:120px;">Slip Preview</button>
+          <button id="btn-print-fallback" class="btn btn-primary" style="flex:1; min-width:120px;">Slip Preview</button>
         </div>
 
         <div style="border-top:1px solid var(--border-subtle); padding-top:12px;">
           <h4 style="font-size:0.8rem; color:var(--text-muted); margin:0 0 6px;">EMAIL THIS RECEIPT</h4>
-          <div style="display:flex; gap:8px;">
-            <input type="email" id="receipt-email-input" placeholder="customer@example.com" value="${esc(order.customers?.email || '')}" style="flex:1;" />
-            <button id="btn-email-receipt" class="btn btn-teal-primary">Send</button>
+          <div class="row-sm">
+            <input class="grow" type="email" id="receipt-email-input" placeholder="customer@example.com" value="${esc(order.customers?.email || '')}" />
+            <button id="btn-email-receipt" class="btn btn-primary">Send</button>
           </div>
         </div>
       </div>

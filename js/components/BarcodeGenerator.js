@@ -152,8 +152,8 @@ export async function mount(container) {
           <input type="number" id="barcode-qty" value="24" min="1" max="200" step="1" />
         </div>
 
-        <button class="btn btn-teal-primary btn-block" id="btn-generate-print" disabled>
-          <i data-lucide="printer" style="width:16px; height:16px; margin-right:6px;"></i> Print Label Sheet
+        <button class="btn btn-primary btn-block" id="btn-generate-print" disabled>
+          <i data-lucide="printer"></i> Print Label Sheet
         </button>
       </div>
 
@@ -162,7 +162,7 @@ export async function mount(container) {
         <h4 style="margin-top:0; margin-bottom:16px;">2. Label Preview</h4>
         
         <div id="barcode-preview-area" style="min-height:180px; display:flex; flex-direction:column; align-items:center; justify-content:center; border:1px dashed var(--border-subtle); border-radius:6px; padding:20px;">
-          <p style="color:var(--text-muted);">Select a product to preview generated Code 128 barcode</p>
+          <p class="text-muted">Select a product to preview generated Code 128 barcode</p>
         </div>
       </div>
     </div>
@@ -208,7 +208,7 @@ export async function mount(container) {
     if (!previewArea || !btn) return;
 
     if (!selectedProduct) {
-      previewArea.innerHTML = `<p style="color:var(--text-muted);">Select a product to preview generated Code 128 barcode</p>`;
+      previewArea.innerHTML = `<p class="text-muted">Select a product to preview generated Code 128 barcode</p>`;
       btn.disabled = true;
       return;
     }

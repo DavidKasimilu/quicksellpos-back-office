@@ -1,3 +1,5 @@
+import { errorState } from '../../components/States.js';
+import { confirmDialog } from '../../components/Confirm.js';
 import { supabase } from '../../supabaseClient.js';
 import { globalState } from '../../state.js';
 import { Modal } from '../../components/Modal.js';
@@ -204,7 +206,7 @@ export async function renderBillingPane(target, settingsRow) {
           <strong>Pro Retail & Hospitality</strong>
           <div style="font-size:1.25rem; font-weight:700; margin:8px 0; color:var(--teal-600);">2,500 ${currency} <span style="font-size:0.75rem; font-weight:400;">/mo</span></div>
           <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:14px;">Unlimited POS Terminals, Shift Management, Time Clock, KOT & Multi-currency.</p>
-          <button class="btn btn-teal-primary btn-sm" id="btn-upgrade-pro">${plan === 'PRO' ? 'Active Plan' : 'Upgrade via Paystack'}</button>
+          <button class="btn btn-primary btn-sm" id="btn-upgrade-pro">${plan === 'PRO' ? 'Active Plan' : 'Upgrade via Paystack'}</button>
         </div>
       </div>
     </div>
@@ -221,12 +223,12 @@ export async function renderBillingPane(target, settingsRow) {
 // =========================================================================
 export async function renderTaxesPane(target) {
   target.innerHTML = `
-    <div class="settings-pane-header" style="display:flex; justify-content:space-between; align-items:center;">
+    <div class="settings-pane-header row-between">
       <div>
         <h2>Taxes / charges</h2>
         <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Configure VAT, catering levies, and service charges applied at checkout.</p>
       </div>
-      <button class="btn btn-teal-primary btn-sm" id="btn-add-tax">
+      <button class="btn btn-primary btn-sm" id="btn-add-tax">
         <i data-lucide="plus"></i> Add Tax / Charge
       </button>
     </div>
@@ -239,7 +241,7 @@ export async function renderTaxesPane(target) {
     const { data, error } = await query;
 
     if (error) {
-      document.getElementById('settings-taxes-table').innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      document.getElementById('settings-taxes-table').innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -285,15 +287,15 @@ function openTaxModal(item, onSaved) {
           <label>Tax / Charge Name</label>
           <input type="text" name="name" required value="${item?.name || ''}" placeholder="e.g. VAT 16% or Service Charge" />
         </div>
-        <div class="form-row" style="display:flex; gap:12px;">
-          <div class="form-group" style="flex:1;">
+        <div class="form-row row">
+          <div class="form-group grow">
             <label>Category</label>
             <select name="tax_type">
               <option value="tax" ${item?.tax_type === 'tax' ? 'selected' : ''}>Tax (VAT / Levy)</option>
               <option value="charge" ${item?.tax_type === 'charge' ? 'selected' : ''}>Service / Packaging Charge</option>
             </select>
           </div>
-          <div class="form-group" style="flex:1;">
+          <div class="form-group grow">
             <label>Percentage Rate (%)</label>
             <input type="number" step="0.01" name="rate" required value="${item?.rate ?? 16}" />
           </div>
@@ -307,13 +309,13 @@ function openTaxModal(item, onSaved) {
           </select>
         </div>
         <div class="form-group">
-          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <label class="check-row">
             <input type="checkbox" name="is_active" ${item?.is_active !== false ? 'checked' : ''} />
             Active on POS Checkout
           </label>
         </div>
         <div style="display:flex; gap:10px;">
-          <button type="submit" class="btn btn-teal-primary" style="flex:1;">${isEdit ? 'Update' : 'Save'}</button>
+          <button type="submit" class="btn btn-primary grow">${isEdit ? 'Update' : 'Save'}</button>
           ${isEdit ? `<button type="button" id="btn-del-tax" class="btn btn-outline text-danger">Delete</button>` : ''}
         </div>
       </form>
@@ -344,7 +346,7 @@ function openTaxModal(item, onSaved) {
       const delBtn = document.getElementById('btn-del-tax');
       if (delBtn) {
         delBtn.onclick = async () => {
-          if (!confirm(`Delete "${item.name}"?`)) return;
+          if (!(await confirmDialog({ title: 'Delete?', message: `Delete "${item.name}"?`, confirmLabel: 'Delete', danger: true }))) return;
           const { error } = await supabase.from('store_taxes').delete().eq('id', item.id);
           if (error) Toast.error(error.message);
           else {
@@ -394,17 +396,17 @@ export async function renderSoftwareSetupPane(target, settingsRow) {
           <input type="checkbox" name="require_pin_per_sale" ${cfg.require_pin_per_sale ? 'checked' : ''} />
         </label>
       </div>
-      <div class="form-row" style="display:flex; gap:12px;">
-        <div class="form-group" style="flex:1;">
+      <div class="form-row row">
+        <div class="form-group grow">
           <label>Default Low Stock Alert Threshold</label>
           <input type="number" name="low_stock_alert_threshold" min="0" value="${cfg.low_stock_alert_threshold}" />
         </div>
-        <div class="form-group" style="flex:1;">
+        <div class="form-group grow">
           <label>Offline PWA Background Sync (sec)</label>
           <input type="number" name="offline_sync_interval_sec" min="10" max="600" value="${cfg.offline_sync_interval_sec}" />
         </div>
       </div>
-      <button type="submit" class="btn btn-teal-primary">Save Software Setup</button>
+      <button type="submit" class="btn btn-primary">Save Software Setup</button>
     </form>
   `;
 
@@ -463,7 +465,7 @@ export async function renderAddonAppsPane(target) {
               </div>
               <p style="font-size:0.8rem; color:var(--text-muted); line-height:1.45; margin-bottom:16px;">${addon.description}</p>
             </div>
-            <button class="btn ${active ? 'btn-outline' : 'btn-teal-primary'} btn-sm" data-addon-toggle="${addon.addon_key}">
+            <button class="btn ${active ? 'btn-outline' : 'btn-primary'} btn-sm" data-addon-toggle="${addon.addon_key}">
               ${active ? 'Disable Addon' : 'Connect Addon'}
             </button>
           </div>
@@ -506,12 +508,12 @@ export async function renderAddonAppsPane(target) {
 // =========================================================================
 export async function renderOrderTypesPane(target) {
   target.innerHTML = `
-    <div class="settings-pane-header" style="display:flex; justify-content:space-between; align-items:center;">
+    <div class="settings-pane-header row-between">
       <div>
         <h2>Order types</h2>
-        <p style="font-size:0.8rem; color:var(--text-muted);">Define Dining, Take Away, Delivery, or Pickup options.</p>
+        <p class="text-note">Define Dining, Take Away, Delivery, or Pickup options.</p>
       </div>
-      <button class="btn btn-teal-primary btn-sm" id="btn-add-ordertype">+ Add Order Type</button>
+      <button class="btn btn-primary btn-sm" id="btn-add-ordertype">+ Add Order Type</button>
     </div>
     <div id="settings-ordertypes-table"></div>
   `;
@@ -555,11 +557,11 @@ function openOrderTypeModal(row, onSaved) {
           <input type="text" name="code" value="${row?.code || ''}" placeholder="DINE" />
         </div>
         <div class="form-group">
-          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <label class="check-row">
             <input type="checkbox" name="is_default" ${row?.is_default ? 'checked' : ''} /> Set as default order type
           </label>
         </div>
-        <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Update' : 'Save'}</button>
+        <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update' : 'Save'}</button>
       </form>
     `,
     onSubmit: async (fd) => {
@@ -583,12 +585,12 @@ function openOrderTypeModal(row, onSaved) {
 
 export async function renderServiceAreasPane(target) {
   target.innerHTML = `
-    <div class="settings-pane-header" style="display:flex; justify-content:space-between; align-items:center;">
+    <div class="settings-pane-header row-between">
       <div>
         <h2>Service areas</h2>
-        <p style="font-size:0.8rem; color:var(--text-muted);">Predefined tables, rooms, or counters for open order tracking.</p>
+        <p class="text-note">Predefined tables, rooms, or counters for open order tracking.</p>
       </div>
-      <button class="btn btn-teal-primary btn-sm" id="btn-add-area">+ Add Table / Area</button>
+      <button class="btn btn-primary btn-sm" id="btn-add-area">+ Add Table / Area</button>
     </div>
     <div id="settings-areas-table"></div>
   `;
@@ -627,17 +629,17 @@ function openServiceAreaModal(row, onSaved) {
           <label>Table / Room Label</label>
           <input type="text" name="name" required value="${row?.name || ''}" placeholder="e.g. Table 01, VIP Booth A" />
         </div>
-        <div class="form-row" style="display:flex; gap:12px;">
-          <div class="form-group" style="flex:1;">
+        <div class="form-row row">
+          <div class="form-group grow">
             <label>Section / Floor</label>
             <input type="text" name="area_group" value="${row?.area_group || 'Main Floor'}" />
           </div>
-          <div class="form-group" style="flex:1;">
+          <div class="form-group grow">
             <label>Capacity</label>
             <input type="number" name="capacity" value="${row?.capacity || 4}" />
           </div>
         </div>
-        <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Update' : 'Save'}</button>
+        <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update' : 'Save'}</button>
       </form>
     `,
     onSubmit: async (fd) => {
@@ -661,12 +663,12 @@ function openServiceAreaModal(row, onSaved) {
 
 export async function renderCurrencyPane(target) {
   target.innerHTML = `
-    <div class="settings-pane-header" style="display:flex; justify-content:space-between; align-items:center;">
+    <div class="settings-pane-header row-between">
       <div>
         <h2>Manage currency</h2>
-        <p style="font-size:0.8rem; color:var(--text-muted);">Configure exchange rates to accept payments in foreign currencies.</p>
+        <p class="text-note">Configure exchange rates to accept payments in foreign currencies.</p>
       </div>
-      <button class="btn btn-teal-primary btn-sm" id="btn-add-curr">+ Add Currency</button>
+      <button class="btn btn-primary btn-sm" id="btn-add-curr">+ Add Currency</button>
     </div>
     <div id="settings-curr-table"></div>
   `;
@@ -701,12 +703,12 @@ function openCurrencyModal(row, onSaved) {
     title: isEdit ? `Edit: ${row.currency_code}` : 'Add Accepted Currency',
     content: `
       <form id="form-curr">
-        <div class="form-row" style="display:flex; gap:12px;">
-          <div class="form-group" style="flex:1;">
+        <div class="form-row row">
+          <div class="form-group grow">
             <label>ISO Code</label>
             <input type="text" name="currency_code" required value="${row?.currency_code || ''}" placeholder="USD" maxlength="5" />
           </div>
-          <div class="form-group" style="flex:1;">
+          <div class="form-group grow">
             <label>Symbol</label>
             <input type="text" name="symbol" required value="${row?.symbol || ''}" placeholder="$" maxlength="5" />
           </div>
@@ -715,7 +717,7 @@ function openCurrencyModal(row, onSaved) {
           <label>Exchange Rate (1 Unit = X Base Currency)</label>
           <input type="number" step="0.0001" name="exchange_rate" required value="${row?.exchange_rate || 130.0}" />
         </div>
-        <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Update' : 'Save Currency'}</button>
+        <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update' : 'Save Currency'}</button>
       </form>
     `,
     onSubmit: async (fd) => {
@@ -773,7 +775,7 @@ export async function renderEmailNotificationsPane(target, settingsRow) {
           Send Low Inventory Threshold Alerts
         </label>
       </div>
-      <button type="submit" class="btn btn-teal-primary">Save Notification Rules</button>
+      <button type="submit" class="btn btn-primary">Save Notification Rules</button>
     </form>
   `;
 

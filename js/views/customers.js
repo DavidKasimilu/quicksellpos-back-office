@@ -1,3 +1,5 @@
+import { confirmDialog } from '../components/Confirm.js';
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -10,19 +12,18 @@ export async function mount(container) {
   let unsubs = [];
 
   container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:600;">Customer Directory</h3>
+    <div class="page-bar">
+      <div class="page-bar-meta">
         <span class="badge badge-teal" id="customer-count-badge">0 customers</span>
       </div>
-      <div>
-        <button class="btn btn-teal-primary" id="btn-add-customer">
-          <i data-lucide="user-plus" style="width:16px; height:16px; margin-right:6px;"></i> Register Customer
+      <div class="page-bar-actions">
+        <button class="btn btn-primary" id="btn-add-customer">
+          <i data-lucide="user-plus"></i> Register Customer
         </button>
       </div>
     </div>
 
-    <div class="chart-box" style="padding:0; overflow-x:auto;">
+    <div class="chart-box table-card">
       <div id="customers-table-content"></div>
     </div>
   `;
@@ -33,7 +34,7 @@ export async function mount(container) {
     const tableArea = document.getElementById('customers-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Fetching customer directory...</p>`;
+    tableArea.innerHTML = loadingState(`Fetching customer directory...`);
 
     let query = supabase
       .from('customers')
@@ -46,7 +47,7 @@ export async function mount(container) {
     const { data: customers, error } = await query;
 
     if (error) {
-      tableArea.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      tableArea.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -91,29 +92,29 @@ export async function mount(container) {
       title: isEdit ? `Edit Customer: ${customer.name}` : 'Register New Customer',
       content: `
         <div style="max-height: calc(85vh - 120px); overflow-y: auto; padding-right: 4px;">
-          <form id="form-customer-save" style="display:flex; flex-direction:column; gap:12px;">
+          <form class="stack" id="form-customer-save">
             <div class="form-group">
               <label>Full Name</label>
               <input type="text" name="name" required value="${customer?.name || ''}" placeholder="Customer name" />
             </div>
 
-            <div class="form-row" style="display:flex; gap:12px;">
-              <div class="form-group" style="flex:1;">
+            <div class="form-row row">
+              <div class="form-group grow">
                 <label>Phone Number</label>
                 <input type="text" name="phone" value="${customer?.phone || ''}" placeholder="+254 7..." />
               </div>
-              <div class="form-group" style="flex:1;">
+              <div class="form-group grow">
                 <label>Email Address</label>
                 <input type="email" name="email" value="${customer?.email || ''}" placeholder="customer@example.com" />
               </div>
             </div>
 
-            <div class="form-row" style="display:flex; gap:12px;">
-              <div class="form-group" style="flex:1;">
+            <div class="form-row row">
+              <div class="form-group grow">
                 <label>Credit Limit (${currency})</label>
                 <input type="number" step="0.01" name="credit_limit" value="${customer?.credit_limit || 0}" />
               </div>
-              <div class="form-group" style="flex:1;">
+              <div class="form-group grow">
                 <label>Loyalty Tier</label>
                 <select name="loyalty_tier">
                   <option value="bronze" ${!customer?.loyalty_tier || customer?.loyalty_tier === 'bronze' ? 'selected' : ''}>Bronze</option>
@@ -128,7 +129,7 @@ export async function mount(container) {
               <input type="text" name="address" value="${customer?.address || ''}" placeholder="Location or notes" />
             </div>
 
-            <button type="submit" class="btn btn-teal-primary btn-block" style="margin-top:8px;">
+            <button type="submit" class="btn btn-primary btn-block mt-2">
               ${isEdit ? 'Update Customer' : 'Save Customer'}
             </button>
           </form>
@@ -176,7 +177,7 @@ export async function mount(container) {
 
   // Soft Delete Customer
   async function confirmSoftDeleteCustomer(customer) {
-    if (!confirm(`Are you sure you want to delete customer "${customer.name}"?`)) return;
+    if (!(await confirmDialog({ title: 'Delete?', message: `Are you sure you want to delete customer "${customer.name}"?`, confirmLabel: 'Delete', danger: true }))) return;
 
     const userId = globalState.user?.id || (await supabase.auth.getUser())?.data?.user?.id || null;
 

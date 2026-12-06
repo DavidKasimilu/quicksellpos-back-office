@@ -1,3 +1,5 @@
+import { confirmDialog } from '../components/Confirm.js';
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { renderDataTable } from '../components/DataTable.js';
@@ -28,9 +30,9 @@ export async function mount(container, activeTab, queryParams) {
     container.innerHTML = `
       <div class="doc-head">
         <h3 class="doc-title">Purchase Return Notes (PRN) <span class="badge badge-teal" id="prn-count">0</span></h3>
-        <div class="doc-actions">${canManage ? `<a class="btn btn-teal-primary" href="${BASE}?view=new"><i data-lucide="plus-circle" style="width:16px;height:16px;margin-right:6px;"></i> New return</a>` : ''}</div>
+        <div class="doc-actions">${canManage ? `<a class="btn btn-primary" href="${BASE}?view=new"><i data-lucide="plus-circle"></i> New return</a>` : ''}</div>
       </div>
-      <div class="chart-box" style="padding:0;"><div id="prn-toolbar"></div><div style="overflow-x:auto;"><div id="prn-table"></div></div><div id="prn-pager"></div></div>`;
+      <div class="chart-box flush"><div id="prn-toolbar"></div><div class="table-wrap"><div id="prn-table"></div></div><div id="prn-pager"></div></div>`;
     icons();
     const { data: suppliers } = await supabase.from('suppliers').select('id, name').eq('shop_id', globalState.activeShopId || NIL_UUID).order('name');
     let page = 0;
@@ -46,7 +48,7 @@ export async function mount(container, activeTab, queryParams) {
     async function load() {
       const f = tb.getValues();
       const tableEl = container.querySelector('#prn-table');
-      tableEl.innerHTML = `<p style="padding:24px;color:var(--text-muted);">Loading...</p>`;
+      tableEl.innerHTML = loadingState(`Loading...`);
       let q = supabase.from('purchase_return_notes').select('*, suppliers(name), profiles(full_name)', { count: 'exact' }).order('created_at', { ascending: false });
       q = scoped(q);
       if (f.search) { const s = f.search.replace(/[%,()*]/g, ' ').trim(); if (s) q = q.or(`prn_number.ilike.%${s}%,return_reason.ilike.%${s}%`); }
@@ -56,7 +58,7 @@ export async function mount(container, activeTab, queryParams) {
       if (f.to) q = q.lte('created_at', dayEndISO(f.to));
       q = q.range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
       const { data: rows, count, error } = await q;
-      if (error) { tableEl.innerHTML = `<p style="padding:20px;color:var(--color-danger);">${esc(error.message)}</p>`; return; }
+      if (error) { tableEl.innerHTML = errorState(`${esc(error.message)}`); return; }
       const totals = {};
       if (rows?.length) {
         const { data: its } = await supabase.from('prn_items').select('prn_id, quantity, unit_cost').in('prn_id', rows.map((r) => r.id));
@@ -84,7 +86,7 @@ export async function mount(container, activeTab, queryParams) {
   async function renderEditor() {
     if (!canManage) { window.location.hash = BASE; return; }
     const shopId = globalState.activeShopId || NIL_UUID;
-    container.innerHTML = `<p style="padding:24px;color:var(--text-muted);">Loading...</p>`;
+    container.innerHTML = loadingState(`Loading...`);
     const [{ data: suppliers }, { data: products }, { data: inv }, number] = await Promise.all([
       supabase.from('suppliers').select('id, name').eq('shop_id', shopId).order('name'),
       supabase.from('products').select('id, name, sku, barcode, cost_price').eq('shop_id', shopId).eq('is_active', true).is('deleted_at', null).order('name').limit(5000),
@@ -105,7 +107,7 @@ export async function mount(container, activeTab, queryParams) {
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <a class="btn btn-outline" href="${BASE}" id="btn-cancel">Cancel</a>
           <button class="btn btn-outline" id="btn-draft">Save as draft</button>
-          <button class="btn btn-teal-primary" id="btn-dispatch">Save and dispatch now</button>
+          <button class="btn btn-primary" id="btn-dispatch">Save and dispatch now</button>
         </div>
       </div>`;
     icons();
@@ -145,10 +147,10 @@ export async function mount(container, activeTab, queryParams) {
   }
 
   async function renderDetail() {
-    container.innerHTML = `<p style="padding:24px;color:var(--text-muted);">Loading...</p>`;
+    container.innerHTML = loadingState(`Loading...`);
     const { data: prn, error } = await supabase.from('purchase_return_notes').select('*, suppliers(name), profiles(full_name)').eq('id', id).maybeSingle();
     if (error || !prn) {
-      container.innerHTML = `${docHeader({ title: 'Return note not found', backHref: BASE })}<p style="color:var(--color-danger);">${esc(error?.message || 'Not found or no access.')}</p>`;
+      container.innerHTML = `${docHeader({ title: 'Return note not found', backHref: BASE })}<p class="text-danger">${esc(error?.message || 'Not found or no access.')}</p>`;
       return icons();
     }
     const { data: items } = await supabase.from('prn_items').select('*, products(name, sku)').eq('prn_id', id);
@@ -159,16 +161,16 @@ export async function mount(container, activeTab, queryParams) {
     container.innerHTML = `
       ${docHeader({
         title: esc(prn.prn_number), backHref: BASE, badgeHtml: badge(st),
-        actionsHtml: `<button class="btn btn-outline" id="btn-print"><i data-lucide="printer" style="width:16px;height:16px;margin-right:6px;"></i> Print</button>
-          ${canManage && st === 'draft' ? `<button class="btn btn-teal-primary" id="btn-dispatch">Dispatch</button><button class="btn btn-outline" id="btn-cancel-prn" style="color:var(--color-danger);">Cancel draft</button>` : ''}
-          ${canManage && st === 'dispatched' ? `<button class="btn btn-teal-primary" id="btn-credit">Mark as credited</button><button class="btn btn-outline" id="btn-cancel-prn" style="color:var(--color-danger);">Cancel and restore stock</button>` : ''}`,
+        actionsHtml: `<button class="btn btn-outline" id="btn-print"><i data-lucide="printer"></i> Print</button>
+          ${canManage && st === 'draft' ? `<button class="btn btn-primary" id="btn-dispatch">Dispatch</button><button class="btn btn-outline text-danger" id="btn-cancel-prn">Cancel draft</button>` : ''}
+          ${canManage && st === 'dispatched' ? `<button class="btn btn-primary" id="btn-credit">Mark as credited</button><button class="btn btn-outline text-danger" id="btn-cancel-prn">Cancel and restore stock</button>` : ''}`,
       })}
       ${st === 'cancelled' ? `<div class="doc-banner">This return was cancelled.</div>` : ''}
       <div class="doc-card">${docMeta([
         ['Supplier', prn.suppliers?.name], ['Created', fmtDateTime(prn.created_at)], ['Created by', prn.profiles?.full_name],
         ['Dispatched', prn.dispatched_at ? fmtDateTime(prn.dispatched_at) : ''], ['Reason', prn.return_reason],
       ])}</div>
-      <div class="doc-card"><h4>Items</h4><div style="overflow-x:auto;"><table class="doc-lines">
+      <div class="doc-card"><h4>Items</h4><div class="table-wrap"><table class="doc-lines">
         <thead><tr><th>#</th><th>Product</th><th class="num">Qty returned</th><th class="num">Unit cost</th><th class="num">Line total</th></tr></thead>
         <tbody>${rows.map((i, n) => `<tr><td>${n + 1}</td><td><strong>${esc(i.products?.name || 'Product')}</strong></td><td class="num">${qtyFmt(i.quantity)}</td><td class="num">${money(i.unit_cost)}</td><td class="num">${money(i.quantity * i.unit_cost)}</td></tr>`).join('')}</tbody>
         <tfoot><tr><td colspan="2">${rows.length} item(s)</td><td class="num">${qtyFmt(units)}</td><td></td><td class="num">${money(total)}</td></tr></tfoot>
@@ -177,11 +179,11 @@ export async function mount(container, activeTab, queryParams) {
     icons();
     const update = (patch) => supabase.from('purchase_return_notes').update(patch).eq('id', id);
     const bind = (sel, fn) => { const b = container.querySelector(sel); if (b) b.onclick = () => fn(b); };
-    bind('#btn-dispatch', (b) => { if (confirm(`Dispatch ${prn.prn_number}? ${qtyFmt(units)} unit(s) will be deducted from stock now.`)) runAction(b, () => update({ status: 'dispatched', dispatched_at: new Date().toISOString() }), 'Dispatched. Stock deducted.', renderDetail); });
-    bind('#btn-credit', (b) => { if (confirm('Mark this return as credited by the supplier?')) runAction(b, () => update({ status: 'credited' }), 'Marked as credited.', renderDetail); });
-    bind('#btn-cancel-prn', (b) => {
+    bind('#btn-dispatch', async (b) => { if (await confirmDialog({ title: 'Dispatch?', message: `Dispatch ${prn.prn_number}? ${qtyFmt(units)} unit(s) will be deducted from stock now.`, confirmLabel: 'Dispatch' })) runAction(b, () => update({ status: 'dispatched', dispatched_at: new Date().toISOString() }), 'Dispatched. Stock deducted.', renderDetail); });
+    bind('#btn-credit', async (b) => { if (await confirmDialog({ title: 'Please confirm', message: 'Mark this return as credited by the supplier?', confirmLabel: 'Mark as credited' })) runAction(b, () => update({ status: 'credited' }), 'Marked as credited.', renderDetail); });
+    bind('#btn-cancel-prn', async (b) => {
       const msg = st === 'draft' ? 'Cancel this draft?' : 'Cancel this return? The stock will be put back.';
-      if (confirm(msg)) runAction(b, () => update({ status: 'cancelled' }), 'Return cancelled.', renderDetail);
+      if (await confirmDialog({ title: 'Are you sure?', message: msg, confirmLabel: 'Confirm' })) runAction(b, () => update({ status: 'cancelled' }), 'Return cancelled.', renderDetail);
     });
     container.querySelector('#btn-print').onclick = () => printDocument(`PRN ${prn.prn_number}`, `
       <h2>Purchase Return Note ${esc(prn.prn_number)}</h2>

@@ -1,3 +1,5 @@
+import { confirmDialog } from '../components/Confirm.js';
+import { emptyState, errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -10,22 +12,21 @@ export async function mount(container) {
   let unsubs = [];
 
   container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:600;">Product Modifiers & Add-ons</h3>
+    <div class="page-bar">
+      <div class="page-bar-meta">
         <span class="badge badge-teal" id="modifier-count-badge">0 groups</span>
       </div>
-      <div style="display:flex; gap:8px;">
+      <div class="page-bar-actions">
         <button class="btn btn-danger hidden" id="btn-batch-delete-mods">
-          <i data-lucide="trash-2" style="width:16px; height:16px; margin-right:6px;"></i> Delete Selected (<span id="batch-mod-count">0</span>)
+          <i data-lucide="trash-2"></i> Delete Selected (<span id="batch-mod-count">0</span>)
         </button>
-        <button class="btn btn-teal-primary" id="btn-add-mod-group">
-          <i data-lucide="plus" style="width:16px; height:16px; margin-right:6px;"></i> Create Modifier Group
+        <button class="btn btn-primary" id="btn-add-mod-group">
+          <i data-lucide="plus"></i> Create Modifier Group
         </button>
       </div>
     </div>
 
-    <div class="chart-box" style="padding:0; overflow-x:auto;">
+    <div class="chart-box table-card">
       <div id="modifiers-table-content"></div>
     </div>
   `;
@@ -43,7 +44,7 @@ export async function mount(container) {
     const tableArea = document.getElementById('modifiers-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Fetching modifier groups...</p>`;
+    tableArea.innerHTML = loadingState(`Fetching modifier groups...`);
 
     let query = supabase
       .from('modifier_groups')
@@ -55,7 +56,7 @@ export async function mount(container) {
     const { data: groups, error } = await query;
 
     if (error) {
-      tableArea.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      tableArea.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -66,12 +67,7 @@ export async function mount(container) {
     updateBatchDeleteButton();
 
     if (!groups || groups.length === 0) {
-      tableArea.innerHTML = `
-        <div style="padding:40px; text-align:center; color:var(--text-muted);">
-          <i data-lucide="layers" style="width:48px; height:48px; margin-bottom:12px; stroke-width:1.5;"></i>
-          <p>No modifier groups found.</p>
-        </div>
-      `;
+      tableArea.innerHTML = emptyState({ icon: 'layers', title: `No modifier groups found.` });
       if (window.lucide) window.lucide.createIcons({ root: container });
       return;
     }
@@ -95,13 +91,13 @@ export async function mount(container) {
           <td><strong>${g.name}</strong></td>
           <td><span class="badge badge-teal">${(g.selection_type || 'single').toUpperCase()}</span></td>
           <td><div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center;">${optionsHtml}</div></td>
-          <td style="text-align:right;">
+          <td class="text-right">
             <div style="display:inline-flex; gap:6px;">
               <button class="btn btn-outline btn-sm btn-add-opt" data-id="${g.id}" title="Add Option to Group">
-                <i data-lucide="plus" style="width:14px; height:14px; margin-right:4px;"></i> Option
+                <i data-lucide="plus"></i> Option
               </button>
               <button class="btn btn-outline btn-sm text-danger btn-del-group" data-id="${g.id}" title="Delete Group">
-                <i data-lucide="trash-2" style="width:14px; height:14px;"></i>
+                <i data-lucide="trash-2"></i>
               </button>
             </div>
           </td>
@@ -119,7 +115,7 @@ export async function mount(container) {
             <th>Group Name</th>
             <th>Selection Type</th>
             <th>Options / Surcharges</th>
-            <th style="text-align:right;">Actions</th>
+            <th class="text-right">Actions</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
@@ -195,7 +191,7 @@ export async function mount(container) {
     Modal.open({
       title: 'Create Modifier Group',
       content: `
-        <form id="form-mod-group-save" style="display:flex; flex-direction:column; gap:12px;">
+        <form class="stack" id="form-mod-group-save">
           <div class="form-group">
             <label>Group Name</label>
             <input type="text" name="name" required placeholder="e.g. Size, Temperature, Extra Toppings" />
@@ -207,7 +203,7 @@ export async function mount(container) {
               <option value="multiple">Multiple Selection (Check All That Apply)</option>
             </select>
           </div>
-          <button type="submit" class="btn btn-teal-primary btn-block">Save Group</button>
+          <button type="submit" class="btn btn-primary btn-block">Save Group</button>
         </form>
       `,
       onSubmit: async (fd) => {
@@ -231,7 +227,7 @@ export async function mount(container) {
     Modal.open({
       title: `Add Option to "${group.name}"`,
       content: `
-        <form id="form-mod-option-save" style="display:flex; flex-direction:column; gap:12px;">
+        <form class="stack" id="form-mod-option-save">
           <div class="form-group">
             <label>Option Title</label>
             <input type="text" name="name" required placeholder="e.g. Large, Extra Cheese, Hot" />
@@ -240,7 +236,7 @@ export async function mount(container) {
             <label>Price Surcharge / Impact (${currency})</label>
             <input type="number" step="0.01" name="price_delta" value="0.00" required />
           </div>
-          <button type="submit" class="btn btn-teal-primary btn-block">Add Option</button>
+          <button type="submit" class="btn btn-primary btn-block">Add Option</button>
         </form>
       `,
       onSubmit: async (fd) => {
@@ -268,7 +264,7 @@ export async function mount(container) {
   // Delete Handlers
   // =========================================================================
   async function deleteModifierOption(optionId, optionName) {
-    if (!confirm(`Delete option "${optionName}"?`)) return;
+    if (!(await confirmDialog({ title: 'Delete?', message: `Delete option "${optionName}"?`, confirmLabel: 'Delete', danger: true }))) return;
 
     const { error } = await supabase.from('modifiers').delete().eq('id', optionId);
 
@@ -281,7 +277,7 @@ export async function mount(container) {
   }
 
   async function confirmDeleteModifierGroup(group) {
-    if (!confirm(`Are you sure you want to delete group "${group.name}" and all its options?`)) return;
+    if (!(await confirmDialog({ title: 'Delete?', message: `Are you sure you want to delete group "${group.name}" and all its options?`, confirmLabel: 'Delete', danger: true }))) return;
 
     // Delete options under group first
     await supabase.from('modifiers').delete().eq('group_id', group.id);
@@ -297,7 +293,7 @@ export async function mount(container) {
 
   async function batchDeleteModifierGroups() {
     if (selectedGroupIds.size === 0) return;
-    if (!confirm(`Are you sure you want to delete ${selectedGroupIds.size} selected modifier groups?`)) return;
+    if (!(await confirmDialog({ title: 'Delete?', message: `Are you sure you want to delete ${selectedGroupIds.size} selected modifier groups?`, confirmLabel: 'Delete', danger: true }))) return;
 
     const idsToDel = Array.from(selectedGroupIds);
 

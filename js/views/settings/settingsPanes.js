@@ -51,7 +51,7 @@ function renderRows(target, ctx, title, rows) {
   target.innerHTML = `
     <h2 class="st-card-title">${esc(title)}</h2>
     ${ctx.shopName ? `<div class="st-card-sub">These settings apply to <strong>${esc(ctx.shopName)}</strong>.</div>` : ''}
-    <div style="margin-top:8px;">${rows.map(rowHtml).join('')}</div>
+    <div class="mt-2">${rows.map(rowHtml).join('')}</div>
     <div style="height:10px;"></div>`;
   if (!ctx.canManage) target.classList.add('st-readonly');
 
@@ -154,16 +154,16 @@ async function renderSimpleCrud(target, ctx, cfg) {
     <h2 class="st-card-title">${esc(cfg.title)}</h2>
     <div class="st-card-sub">${esc(cfg.desc)}</div>
     <div class="st-toolbar" style="padding-top:14px;">
-      <div>${ctx.canManage ? `<button class="btn btn-teal-primary" id="st-add">${esc(cfg.addLabel)}</button>` : ''}</div>
+      <div>${ctx.canManage ? `<button class="btn btn-primary" id="st-add">${esc(cfg.addLabel)}</button>` : ''}</div>
     </div>
-    <div id="st-list" style="overflow-x:auto;"></div>`;
+    <div class="table-wrap" id="st-list"></div>`;
 
   async function load() {
     const list = target.querySelector('#st-list');
     list.innerHTML = '<div class="st-empty">Loading...</div>';
     const { data, error } = await supabase.from(cfg.table).select('*').eq('shop_id', globalState.activeShopId).order('created_at');
     if (error) {
-      list.innerHTML = `<div class="st-empty" style="color:var(--color-danger);">${esc(error.message)}<br>Run the 20261130 migration in Supabase first.</div>`;
+      list.innerHTML = `<div class="st-empty text-danger">${esc(error.message)}<br>Run the 20261130 migration in Supabase first.</div>`;
       return;
     }
     if (!data.length) { list.innerHTML = `<div class="st-empty">${esc(cfg.emptyText)}</div>`; return; }
@@ -199,7 +199,7 @@ async function renderSimpleCrud(target, ctx, cfg) {
               ? `<select name="${f.name}">${f.options.map(([v, l]) => `<option value="${v}" ${row?.[f.name] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`
               : `<input type="text" name="${f.name}" required maxlength="80" value="${esc(row?.[f.name] || '')}" placeholder="${esc(f.placeholder || '')}" />`}
           </div>`).join('')}
-        <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Save' : 'Add'}</button></form>`,
+        <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Save' : 'Add'}</button></form>`,
       onSubmit: async (fd) => {
         const payload = {};
         cfg.fields.forEach((f) => { payload[f.name] = String(fd[f.name] ?? '').trim(); });
@@ -278,8 +278,8 @@ export function renderEmbeddedBarcodes(target, ctx) {
         <select name="value_type"><option value="weight" ${cfg.value_type === 'weight' ? 'selected' : ''}>Weight</option><option value="price" ${cfg.value_type === 'price' ? 'selected' : ''}>Price</option></select></div>
       <div class="form-group"><label>Digits of the weight / price</label><input type="number" name="value_length" min="3" max="7" value="${cfg.value_length}" /></div>
       <div class="form-group"><label>Decimal places in that number</label><input type="number" name="decimals" min="0" max="4" value="${cfg.decimals}" /></div>
-      <p class="hint" id="emb-total" style="font-size:0.8rem; color:var(--text-muted);"></p>
-      <div class="st-form-actions"><button type="submit" class="btn btn-teal-primary">Save</button></div>
+      <p class="hint text-note" id="emb-total"></p>
+      <div class="st-form-actions"><button type="submit" class="btn btn-primary">Save</button></div>
     </form>`;
   if (!ctx.canManage) target.classList.add('st-readonly');
 
@@ -311,7 +311,7 @@ export function renderSubscriptions(target, ctx, settingsRow) {
   const expiryText = expiry ? new Date(expiry).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not set';
 
   target.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center;">
+    <div class="row-between">
       <h2 class="st-card-title">Subscriptions</h2>
       <button type="button" class="st-link" id="btn-sub-more" style="margin-right:32px; font-weight:700; letter-spacing:0.04em; color:var(--teal-600); background:none; border:none; cursor:pointer;">MORE</button>
     </div>

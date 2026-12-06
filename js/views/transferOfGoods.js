@@ -1,3 +1,5 @@
+import { confirmDialog } from '../components/Confirm.js';
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { renderDataTable } from '../components/DataTable.js';
@@ -35,12 +37,12 @@ export async function mount(container, activeTab, queryParams) {
       <div class="doc-head">
         <h3 class="doc-title">Transfer of Goods (TOG) <span class="badge badge-teal" id="tog-count">0</span></h3>
         <div class="doc-actions">
-          ${canManage ? `<a class="btn btn-teal-primary" href="${BASE}?view=new"><i data-lucide="plus-circle" style="width:16px;height:16px;margin-right:6px;"></i> New transfer</a>` : ''}
+          ${canManage ? `<a class="btn btn-primary" href="${BASE}?view=new"><i data-lucide="plus-circle"></i> New transfer</a>` : ''}
         </div>
       </div>
-      <div class="chart-box" style="padding:0;">
+      <div class="chart-box flush">
         <div id="tog-toolbar"></div>
-        <div style="overflow-x:auto;"><div id="tog-table"></div></div>
+        <div class="table-wrap"><div id="tog-table"></div></div>
         <div id="tog-pager"></div>
       </div>`;
     icons();
@@ -58,7 +60,7 @@ export async function mount(container, activeTab, queryParams) {
     async function load() {
       const f = tb.getValues();
       const tableEl = container.querySelector('#tog-table');
-      tableEl.innerHTML = `<p style="padding:24px;color:var(--text-muted);">Loading...</p>`;
+      tableEl.innerHTML = loadingState(`Loading...`);
       const sid = activeShop || NIL_UUID;
       let q = supabase.from('stock_transfers')
         .select('*, source_shop:shops!source_shop_id(name), target_shop:shops!target_shop_id(name), profiles(full_name)', { count: 'exact' })
@@ -72,7 +74,7 @@ export async function mount(container, activeTab, queryParams) {
       if (f.to) q = q.lte('created_at', dayEndISO(f.to));
       q = q.range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
       const { data: rows, count, error } = await q;
-      if (error) { tableEl.innerHTML = `<p style="padding:20px;color:var(--color-danger);">${esc(error.message)}</p>`; return; }
+      if (error) { tableEl.innerHTML = errorState(`${esc(error.message)}`); return; }
       container.querySelector('#tog-count').textContent = count ?? 0;
       const open = (rid) => { window.location.hash = `${BASE}?view=detail&id=${rid}`; };
       renderDataTable({
@@ -97,7 +99,7 @@ export async function mount(container, activeTab, queryParams) {
   async function renderEditor() {
     if (!canManage) { window.location.hash = BASE; return; }
     const shopId = activeShop || NIL_UUID;
-    container.innerHTML = `<p style="padding:24px;color:var(--text-muted);">Loading...</p>`;
+    container.innerHTML = loadingState(`Loading...`);
     const [{ data: shops }, { data: products }, { data: inv }, number] = await Promise.all([
       supabase.from('shops').select('id, name').order('name'),
       supabase.from('products').select('id, name, sku, barcode, cost_price').eq('shop_id', shopId).eq('is_active', true).is('deleted_at', null).order('name').limit(5000),
@@ -126,7 +128,7 @@ export async function mount(container, activeTab, queryParams) {
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <a class="btn btn-outline" href="${BASE}" id="btn-cancel">Cancel</a>
           <button class="btn btn-outline" id="btn-draft">Save as draft</button>
-          <button class="btn btn-teal-primary" id="btn-dispatch">Save and dispatch now</button>
+          <button class="btn btn-primary" id="btn-dispatch">Save and dispatch now</button>
         </div>
       </div>`;
     icons();
@@ -176,12 +178,12 @@ export async function mount(container, activeTab, queryParams) {
 
   // =========================== DETAIL ===========================
   async function renderDetail() {
-    container.innerHTML = `<p style="padding:24px;color:var(--text-muted);">Loading...</p>`;
+    container.innerHTML = loadingState(`Loading...`);
     const { data: t, error } = await supabase.from('stock_transfers')
       .select('*, source_shop:shops!source_shop_id(name), target_shop:shops!target_shop_id(name), profiles(full_name)')
       .eq('id', id).maybeSingle();
     if (error || !t) {
-      container.innerHTML = `${docHeader({ title: 'Transfer not found', backHref: BASE })}<p style="color:var(--color-danger);">${esc(error?.message || 'This transfer does not exist or you do not have access.')}</p>`;
+      container.innerHTML = `${docHeader({ title: 'Transfer not found', backHref: BASE })}<p class="text-danger">${esc(error?.message || 'This transfer does not exist or you do not have access.')}</p>`;
       return icons();
     }
     const { data: items } = await supabase.from('stock_transfer_items').select('*, products(name, sku, barcode)').eq('transfer_id', id);
@@ -198,9 +200,9 @@ export async function mount(container, activeTab, queryParams) {
     container.innerHTML = `
       ${docHeader({
         title: esc(t.transfer_number), backHref: BASE, badgeHtml: badge(t.status),
-        actionsHtml: `<button class="btn btn-outline" id="btn-print"><i data-lucide="printer" style="width:16px;height:16px;margin-right:6px;"></i> Print</button>
-          ${canDispatch ? `<button class="btn btn-teal-primary" id="btn-dispatch">Dispatch</button>` : ''}
-          ${canCancel ? `<button class="btn btn-outline" id="btn-cancel-t" style="color:var(--color-danger);">${t.status === 'pending' ? 'Cancel draft' : 'Cancel and return stock'}</button>` : ''}`,
+        actionsHtml: `<button class="btn btn-outline" id="btn-print"><i data-lucide="printer"></i> Print</button>
+          ${canDispatch ? `<button class="btn btn-primary" id="btn-dispatch">Dispatch</button>` : ''}
+          ${canCancel ? `<button class="btn btn-outline text-danger" id="btn-cancel-t">${t.status === 'pending' ? 'Cancel draft' : 'Cancel and return stock'}</button>` : ''}`,
       })}
       ${t.status === 'cancelled' ? `<div class="doc-banner">Cancelled ${t.cancelled_at ? fmtDateTime(t.cancelled_at) : ''}${t.cancel_reason ? ` - ${esc(t.cancel_reason)}` : ''}.</div>` : ''}
       ${t.status === 'in_transit' && isTarget ? `<div class="doc-banner" style="background:var(--color-warning-bg);color:var(--color-warning-text);">These goods are on their way to you. Check them below and confirm what you received.</div>` : ''}
@@ -209,10 +211,10 @@ export async function mount(container, activeTab, queryParams) {
         ['Dispatched', t.dispatched_at ? fmtDateTime(t.dispatched_at) : ''], ['Received', t.status === 'completed' ? fmtDateTime(t.completed_at) : ''], ['Notes', t.notes],
       ])}</div>
       <div class="doc-card"><h4>Items</h4>
-        <div style="overflow-x:auto;"><table class="doc-lines">
+        <div class="table-wrap"><table class="doc-lines">
           <thead><tr><th>#</th><th>Product</th><th class="num">Sent</th>${showRecv ? '<th class="num">Received</th><th class="num">Short</th>' : ''}${canReceive ? '<th class="num">Receive</th>' : ''}</tr></thead>
           <tbody>${rows.map((i, n) => `<tr data-item="${i.id}"><td>${n + 1}</td>
-            <td><strong>${esc(nameOf(i))}</strong>${i.product_barcode || i.products?.barcode ? `<br><small style="color:var(--text-muted);">${esc(i.product_barcode || i.products?.barcode)}</small>` : ''}</td>
+            <td><strong>${esc(nameOf(i))}</strong>${i.product_barcode || i.products?.barcode ? `<br><small class="text-muted">${esc(i.product_barcode || i.products?.barcode)}</small>` : ''}</td>
             <td class="num">${qtyFmt(i.quantity)}</td>
             ${showRecv ? `<td class="num">${i.received_quantity == null ? qtyFmt(i.quantity) : qtyFmt(i.received_quantity)}</td><td class="num">${qtyFmt(i.quantity - (i.received_quantity ?? i.quantity))}</td>` : ''}
             ${canReceive ? `<td style="width:130px;"><input type="number" class="rc-qty" min="0" max="${i.quantity}" step="any" value="${i.quantity}" /></td>` : ''}</tr>`).join('')}
@@ -220,8 +222,8 @@ export async function mount(container, activeTab, queryParams) {
           <tfoot><tr><td colspan="2">${rows.length} item(s)</td><td class="num">${qtyFmt(units)}</td>${showRecv ? '<td></td><td></td>' : ''}${canReceive ? '<td></td>' : ''}</tr></tfoot>
         </table></div>
         ${canReceive ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap;">
-          <small style="color:var(--text-muted);">Anything you do not receive is returned to ${esc(t.source_shop?.name || 'the sending shop')}'s stock.</small>
-          <button class="btn btn-teal-primary" id="btn-receive">Confirm receipt and add to stock</button></div>` : ''}
+          <small class="text-muted">Anything you do not receive is returned to ${esc(t.source_shop?.name || 'the sending shop')}'s stock.</small>
+          <button class="btn btn-primary" id="btn-receive">Confirm receipt and add to stock</button></div>` : ''}
       </div>`;
     icons();
 
@@ -242,8 +244,8 @@ export async function mount(container, activeTab, queryParams) {
       ${t.notes ? `<p>Notes: ${esc(t.notes)}</p>` : ''}`);
 
     const dBtn = container.querySelector('#btn-dispatch');
-    if (dBtn) dBtn.onclick = () => {
-      if (!confirm(`Dispatch ${t.transfer_number}? ${qtyFmt(units)} unit(s) will be removed from ${t.source_shop?.name || 'this shop'} now.`)) return;
+    if (dBtn) dBtn.onclick = async () => {
+      if (!(await confirmDialog({ title: 'Dispatch?', message: `Dispatch ${t.transfer_number}? ${qtyFmt(units)} unit(s) will be removed from ${t.source_shop?.name || 'this shop'} now.`, confirmLabel: 'Dispatch' }))) return;
       run(dBtn, () => supabase.rpc('dispatch_transfer', { p_transfer_id: id }), 'Dispatched. Stock has left this shop.');
     };
     const cBtn = container.querySelector('#btn-cancel-t');
@@ -253,14 +255,14 @@ export async function mount(container, activeTab, queryParams) {
       run(cBtn, () => supabase.rpc('cancel_transfer', { p_transfer_id: id, p_reason: reason.trim() || null }), 'Transfer cancelled.');
     };
     const rBtn = container.querySelector('#btn-receive');
-    if (rBtn) rBtn.onclick = () => {
+    if (rBtn) rBtn.onclick = async () => {
       const received = [...container.querySelectorAll('tr[data-item]')].map((tr) => ({
         item_id: tr.dataset.item, qty: Number(tr.querySelector('.rc-qty').value),
       }));
       const bad = received.find((r) => !(r.qty >= 0));
       if (bad) return Toast.error('Enter a valid received quantity for every item.');
       const short = rows.filter((i) => (received.find((r) => r.item_id === i.id)?.qty ?? i.quantity) < i.quantity).length;
-      if (short && !confirm(`${short} item(s) are short. The missing quantity goes back to the sending shop. Continue?`)) return;
+      if (short && !(await confirmDialog({ title: 'Continue?', message: `${short} item(s) are short. The missing quantity goes back to the sending shop. Continue?`, confirmLabel: 'Continue' }))) return;
       run(rBtn, () => supabase.rpc('receive_transfer', { p_transfer_id: id, p_received: received }), 'Received. Stock added to this shop.');
     };
   }

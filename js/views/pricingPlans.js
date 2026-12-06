@@ -1,3 +1,5 @@
+import { confirmDialog } from '../components/Confirm.js';
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -11,20 +13,19 @@ export async function mount(container) {
   let unsubs = [];
 
   container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:600;">Pricing Plans & Wholesale Tiers</h3>
+    <div class="page-bar">
+      <div class="page-bar-meta">
       </div>
-      <div id="pricing-actions-container"></div>
+      <div class="page-bar-actions" id="pricing-actions-container"></div>
     </div>
 
     <!-- Navigation Sub-tabs -->
-    <div style="display:flex; gap:8px; border-bottom:1px solid var(--border-subtle); margin-bottom:20px; overflow-x:auto;">
+    <div class="tabs">
       <button class="date-chip active" data-pricing-tab="tiers">Pricing Tier Lists</button>
       <button class="date-chip" data-pricing-tab="rules">Product Tier Rates</button>
     </div>
 
-    <div class="chart-box" style="padding:0; overflow-x:auto;">
+    <div class="chart-box table-card">
       <div id="pricing-table-content"></div>
     </div>
   `;
@@ -44,20 +45,20 @@ export async function mount(container) {
     const tableArea = document.getElementById('pricing-table-content');
     if (!actionArea || !tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Fetching ${activeTab} data...</p>`;
+    tableArea.innerHTML = loadingState(`Fetching ${activeTab} data...`);
 
     if (activeTab === 'tiers') {
       actionArea.innerHTML = `
-        <button class="btn btn-teal-primary" id="btn-add-pricing-tier">
-          <i data-lucide="plus" style="width:16px; height:16px; margin-right:6px;"></i> Create Price Tier List
+        <button class="btn btn-primary" id="btn-add-pricing-tier">
+          <i data-lucide="plus"></i> Create Price Tier List
         </button>
       `;
       document.getElementById('btn-add-pricing-tier').onclick = () => openPricingTierModal();
       await renderPricingTiersTable(tableArea);
     } else {
       actionArea.innerHTML = `
-        <button class="btn btn-teal-primary" id="btn-add-product-tier">
-          <i data-lucide="tag" style="width:16px; height:16px; margin-right:6px;"></i> Assign Product Price
+        <button class="btn btn-primary" id="btn-add-product-tier">
+          <i data-lucide="tag"></i> Assign Product Price
         </button>
       `;
       document.getElementById('btn-add-product-tier').onclick = () => openProductTierRateModal();
@@ -81,7 +82,7 @@ export async function mount(container) {
 
     const { data: tiers, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -124,7 +125,7 @@ export async function mount(container) {
 
     const { data: rates, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -159,18 +160,18 @@ export async function mount(container) {
     Modal.open({
       title: isEdit ? `Edit Pricing Tier: ${tier.name}` : 'Create Pricing Tier',
       content: `
-        <form id="form-pricing-tier-save" style="display:flex; flex-direction:column; gap:12px;">
+        <form class="stack" id="form-pricing-tier-save">
           <div class="form-group">
             <label>Price Tier Name</label>
             <input type="text" name="name" required value="${tier?.name || ''}" placeholder="e.g. Wholesale Tier / VIP Member Rate" />
           </div>
 
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
+          <div class="form-row row">
+            <div class="form-group grow">
               <label>Tier Code</label>
               <input type="text" name="code" value="${tier?.code || ''}" placeholder="WHOLESALE-01" />
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>Default Discount Offset (%)</label>
               <input type="number" step="0.1" name="default_discount_pct" value="${tier?.default_discount_pct || 0}" placeholder="0" />
             </div>
@@ -182,13 +183,13 @@ export async function mount(container) {
           </div>
 
           <div class="form-group">
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <label class="check-row">
               <input type="checkbox" name="is_active" ${tier?.is_active !== false ? 'checked' : ''} />
               Enable active pricing tier
             </label>
           </div>
 
-          <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Update Tier' : 'Save Pricing Tier'}</button>
+          <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update Tier' : 'Save Pricing Tier'}</button>
         </form>
       `,
       onSubmit: async (fd) => {
@@ -243,7 +244,7 @@ export async function mount(container) {
     Modal.open({
       title: isEdit ? 'Edit Product Tier Rate' : 'Assign Special Product Rate',
       content: `
-        <form id="form-product-rate-save" style="display:flex; flex-direction:column; gap:12px;">
+        <form class="stack" id="form-product-rate-save">
           <div class="form-group">
             <label>Select Product</label>
             <select name="product_id" required>${prodOpts}</select>
@@ -254,18 +255,18 @@ export async function mount(container) {
             <select name="tier_id" required>${tierOpts}</select>
           </div>
 
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
+          <div class="form-row row">
+            <div class="form-group grow">
               <label>Special Tier Price (${currency})</label>
               <input type="number" step="0.01" min="0" name="tier_price" value="${rate?.tier_price || ''}" required placeholder="0.00" />
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>Min Minimum Quantity</label>
               <input type="number" min="1" name="min_quantity" value="${rate?.min_quantity || 1}" required />
             </div>
           </div>
 
-          <button type="submit" class="btn btn-teal-primary btn-block">${isEdit ? 'Update Rate' : 'Save Product Rate'}</button>
+          <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update Rate' : 'Save Product Rate'}</button>
         </form>
       `,
       onSubmit: async (fd) => {
@@ -292,7 +293,7 @@ export async function mount(container) {
   }
 
   async function confirmSoftDeletePricingTier(tier) {
-    if (!confirm(`Are you sure you want to delete pricing tier "${tier.name}"?`)) return;
+    if (!(await confirmDialog({ title: 'Delete?', message: `Are you sure you want to delete pricing tier "${tier.name}"?`, confirmLabel: 'Delete', danger: true }))) return;
 
     const { error } = await supabase
       .from('pricing_tiers')
@@ -307,7 +308,7 @@ export async function mount(container) {
   }
 
   async function deleteProductTierRate(rateId) {
-    if (!confirm('Are you sure you want to delete this special price rate?')) return;
+    if (!(await confirmDialog({ title: 'Delete?', message: 'Are you sure you want to delete this special price rate?', confirmLabel: 'Delete', danger: true }))) return;
     const { error } = await supabase.from('product_pricing_rates').delete().eq('id', rateId);
 
     if (error) Toast.error(error.message);

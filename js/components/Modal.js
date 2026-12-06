@@ -1,5 +1,11 @@
+// Global dialog for forms and detail views.
+//   Modal.open({ title, content, onSubmit, onOpen, onClose, width })
+// Esc, the X button and clicking outside all close it. Focus moves into the dialog and returns afterwards.
 export const Modal = {
   container: null,
+  _onClose: null,
+  _onKey: null,
+  _returnFocus: null,
 
   init() {
     this.container = document.getElementById('global-modal');
@@ -9,50 +15,38 @@ export const Modal = {
       this.container.className = 'modal-backdrop hidden';
       document.body.appendChild(this.container);
     }
-
-    // Dismiss on clicking backdrop outside of modal card
     this.container.onclick = (e) => {
-      if (e.target === this.container) {
-        this.close();
-      }
+      if (e.target === this.container) this.close();
     };
   },
 
-  open({ title, content, onSubmit, onOpen, width = 520 }) {
+  open({ title, content, onSubmit, onOpen, onClose, width = 520 }) {
     this.init();
+    if (!this.container.classList.contains('hidden')) this._finish(); // replacing an open dialog
+    this._returnFocus = document.activeElement;
+    this._onClose = onClose || null;
+
     this.container.innerHTML = `
-      <div class="auth-card" style="max-width: ${width}px; width: 100%; position: relative; animation: slideIn 0.2s ease;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 12px;">
-          <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin: 0;">${title}</h3>
-          <button class="btn-icon" id="modal-close-trigger" title="Close" style="cursor: pointer;">
-            <i data-lucide="x" style="width: 20px; height: 20px;"></i>
-          </button>
+      <div class="auth-card modal-card" style="--modal-w:${Number(width) || 520}px" role="dialog" aria-modal="true" aria-labelledby="modal-title-text">
+        <div class="modal-head">
+          <h3 class="modal-title" id="modal-title-text">${title}</h3>
+          <button type="button" class="btn-icon" id="modal-close-trigger" title="Close" aria-label="Close"><i data-lucide="x"></i></button>
         </div>
-        <div class="modal-body-content">
-          ${content}
-        </div>
-      </div>
-    `;
+        <div class="modal-body-content">${content}</div>
+      </div>`;
 
-    // Bind close trigger
-    const closeBtn = this.container.querySelector('#modal-close-trigger');
-    if (closeBtn) {
-      closeBtn.onclick = () => this.close();
-    }
-
-    // Initialize icons inside injected markup
-    if (window.lucide) {
-      window.lucide.createIcons({ root: this.container });
-    }
-
+    this.container.querySelector('#modal-close-trigger').onclick = () => this.close();
+    if (window.lucide) window.lucide.createIcons({ root: this.container });
     this.container.classList.remove('hidden');
+
+    this._onKey = (e) => { if (e.key === 'Escape') this.close(); };
+    document.addEventListener('keydown', this._onKey);
 
     // Let the caller wire up its own buttons/inputs once the markup is in the DOM
     if (onOpen) {
       try { onOpen(); } catch (e) { console.error('Modal onOpen failed', e); }
     }
 
-    // Automatically handle form submissions
     if (onSubmit) {
       const form = this.container.querySelector('form');
       if (form) {
@@ -64,12 +58,26 @@ export const Modal = {
         };
       }
     }
+
+    // focus the first field (or the first button) so the keyboard works straight away
+    const first = this.container.querySelector('.modal-body-content input:not([type=hidden]):not([disabled]), .modal-body-content select, .modal-body-content textarea')
+      || this.container.querySelector('.modal-body-content button');
+    first?.focus?.();
+  },
+
+  _finish() {
+    document.removeEventListener('keydown', this._onKey);
+    const cb = this._onClose;
+    this._onClose = null;
+    if (cb) { try { cb(); } catch (e) { console.error('Modal onClose failed', e); } }
   },
 
   close() {
-    if (this.container) {
-      this.container.classList.add('hidden');
-      this.container.innerHTML = '';
-    }
+    if (!this.container || this.container.classList.contains('hidden')) return;
+    this.container.classList.add('hidden');
+    this.container.innerHTML = '';
+    this._finish();
+    this._returnFocus?.focus?.();
+    this._returnFocus = null;
   },
 };

@@ -1,3 +1,4 @@
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { renderDataTable } from '../components/DataTable.js';
@@ -30,9 +31,9 @@ export async function mount(container, activeTab, queryParams) {
     container.innerHTML = `
       <div class="doc-head">
         <h3 class="doc-title">Stock Adjustments <span class="badge badge-teal" id="sa-count">0</span></h3>
-        <div class="doc-actions">${canManage ? `<a class="btn btn-teal-primary" href="${BASE}?view=new"><i data-lucide="plus-circle" style="width:16px;height:16px;margin-right:6px;"></i> New adjustment</a>` : ''}</div>
+        <div class="doc-actions">${canManage ? `<a class="btn btn-primary" href="${BASE}?view=new"><i data-lucide="plus-circle"></i> New adjustment</a>` : ''}</div>
       </div>
-      <div class="chart-box" style="padding:0;"><div id="sa-toolbar"></div><div style="overflow-x:auto;"><div id="sa-table"></div></div><div id="sa-pager"></div></div>`;
+      <div class="chart-box flush"><div id="sa-toolbar"></div><div class="table-wrap"><div id="sa-table"></div></div><div id="sa-pager"></div></div>`;
     icons();
     let page = 0;
     const tb = listToolbar(container.querySelector('#sa-toolbar'), {
@@ -44,7 +45,7 @@ export async function mount(container, activeTab, queryParams) {
     async function load() {
       const f = tb.getValues();
       const tableEl = container.querySelector('#sa-table');
-      tableEl.innerHTML = `<p style="padding:24px;color:var(--text-muted);">Loading...</p>`;
+      tableEl.innerHTML = loadingState(`Loading...`);
       let q = supabase.from('stock_adjustments').select('*, products(name, barcode), profiles(full_name)', { count: 'exact' }).order('created_at', { ascending: false });
       q = scoped(q);
       if (f.search) { const s = f.search.replace(/[%,()*]/g, ' ').trim(); if (s) q = q.ilike('reason', `%${s}%`); }
@@ -53,7 +54,7 @@ export async function mount(container, activeTab, queryParams) {
       if (f.to) q = q.lte('created_at', dayEndISO(f.to));
       q = q.range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
       const { data: rows, count, error } = await q;
-      if (error) { tableEl.innerHTML = `<p style="padding:20px;color:var(--color-danger);">${esc(error.message)}</p>`; return; }
+      if (error) { tableEl.innerHTML = errorState(`${esc(error.message)}`); return; }
       container.querySelector('#sa-count').textContent = count ?? 0;
       const open = (rid) => { window.location.hash = `${BASE}?view=detail&id=${rid}`; };
       renderDataTable({
@@ -76,7 +77,7 @@ export async function mount(container, activeTab, queryParams) {
   async function renderEditor() {
     if (!canManage) { window.location.hash = BASE; return; }
     const shopId = globalState.activeShopId || NIL_UUID;
-    container.innerHTML = `<p style="padding:24px;color:var(--text-muted);">Loading...</p>`;
+    container.innerHTML = loadingState(`Loading...`);
     const [{ data: products }, { data: inv }] = await Promise.all([
       supabase.from('products').select('id, name, sku, barcode, cost_price').eq('shop_id', shopId).eq('is_active', true).is('deleted_at', null).order('name').limit(5000),
       supabase.from('inventory').select('product_id, quantity_on_hand').eq('shop_id', shopId).limit(10000),
@@ -92,7 +93,7 @@ export async function mount(container, activeTab, queryParams) {
       <div class="doc-card"><h4>Products <small style="font-weight:400;color:var(--text-muted);">- one record is saved for each product</small></h4><div id="grid"></div></div>
       <div class="doc-footer">
         <div id="foot-totals" style="font-size:.9rem;">No items yet</div>
-        <div style="display:flex;gap:8px;"><a class="btn btn-outline" href="${BASE}" id="btn-cancel">Cancel</a><button class="btn btn-teal-primary" id="btn-save">Apply adjustment</button></div>
+        <div class="row-sm"><a class="btn btn-outline" href="${BASE}" id="btn-cancel">Cancel</a><button class="btn btn-primary" id="btn-save">Apply adjustment</button></div>
       </div>`;
     icons();
     const typeSel = container.querySelector('#f-type');
@@ -137,10 +138,10 @@ export async function mount(container, activeTab, queryParams) {
   }
 
   async function renderDetail() {
-    container.innerHTML = `<p style="padding:24px;color:var(--text-muted);">Loading...</p>`;
+    container.innerHTML = loadingState(`Loading...`);
     const { data: a, error } = await supabase.from('stock_adjustments').select('*, products(name, barcode), profiles(full_name)').eq('id', id).maybeSingle();
     if (error || !a) {
-      container.innerHTML = `${docHeader({ title: 'Adjustment not found', backHref: BASE })}<p style="color:var(--color-danger);">${esc(error?.message || 'Not found or no access.')}</p>`;
+      container.innerHTML = `${docHeader({ title: 'Adjustment not found', backHref: BASE })}<p class="text-danger">${esc(error?.message || 'Not found or no access.')}</p>`;
       return icons();
     }
     const { data: led } = await supabase.from('inventory_transactions').select('balance_after').eq('doc_id', id).limit(1);
@@ -152,7 +153,7 @@ export async function mount(container, activeTab, queryParams) {
         ['Stock after', after == null ? '' : qtyFmt(after)],
       ])}
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;"><span>Quantity change</span><span style="font-size:1.4rem;">${delta(a.quantity_delta)}</span></div>
-        <div style="margin-top:12px;font-size:.875rem;"><span style="color:var(--text-muted);">Reason / remarks</span><br><strong>${esc(a.reason || 'Manual adjustment')}</strong></div>
+        <div style="margin-top:12px;font-size:.875rem;"><span class="text-muted">Reason / remarks</span><br><strong>${esc(a.reason || 'Manual adjustment')}</strong></div>
       </div>`;
     icons();
   }

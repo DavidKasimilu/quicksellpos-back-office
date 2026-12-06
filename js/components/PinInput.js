@@ -92,7 +92,7 @@ export function pinSetupDialog({ title = 'Create your POS PIN', intro } = {}) {
           <p id="own-pin-error" class="pin-error hidden"></p>
           <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:8px;">
             <button type="button" class="btn btn-outline" id="own-pin-cancel">Not now</button>
-            <button type="submit" class="btn btn-teal-primary" id="own-pin-save">Save PIN</button>
+            <button type="submit" class="btn btn-primary" id="own-pin-save">Save PIN</button>
           </div>
         </form>
       </div>

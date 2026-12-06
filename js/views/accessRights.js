@@ -1,3 +1,4 @@
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Toast } from '../components/Toast.js';
@@ -43,16 +44,16 @@ async function mountList(container) {
   let search = '';
 
   container.innerHTML = `
-    <div class="chart-box" style="padding:0;">
+    <div class="chart-box flush">
       <div class="page-toolbar">
-        <div>${canManage ? '<button class="btn btn-teal-primary" id="btn-add-role">Add role</button>' : ''}</div>
+        <div>${canManage ? '<button class="btn btn-primary" id="btn-add-role">Add role</button>' : ''}</div>
         <div class="toolbar-icons">
           <input type="search" class="toolbar-search hidden" id="role-search" placeholder="Search roles" />
           <button type="button" class="toolbar-icon-btn" id="role-search-toggle" title="Search"><i data-lucide="search"></i></button>
           <button type="button" class="toolbar-icon-btn" id="role-refresh" title="Refresh"><i data-lucide="refresh-cw"></i></button>
         </div>
       </div>
-      <div id="roles-table" style="overflow-x:auto;"></div>
+      <div class="table-wrap" id="roles-table"></div>
     </div>`;
   if (window.lucide) window.lucide.createIcons({ root: container });
 
@@ -70,13 +71,13 @@ async function mountList(container) {
   searchEl.oninput = () => { search = searchEl.value.trim().toLowerCase(); render(); };
 
   async function load() {
-    tableEl.innerHTML = '<p style="padding:24px; color:var(--text-muted);">Loading roles...</p>';
+    tableEl.innerHTML = loadingState(`Loading roles...`);
     const [{ roles: list, error }, profRes] = await Promise.all([
       fetchAccessRoles(),
       supabase.from('profiles').select('id, role, role_id'),
     ]);
     if (error) {
-      tableEl.innerHTML = `<p style="padding:20px; color:var(--color-danger);">Roles are not set up yet. Run the 20261128 migration in Supabase first. (${esc(error.message)})</p>`;
+      tableEl.innerHTML = errorState(`Roles are not set up yet. Run the 20261128 migration in Supabase first. (${esc(error.message)})`);
       return;
     }
     roles = list;
@@ -132,7 +133,7 @@ async function mountForm(container, editId, back) {
     return;
   }
 
-  container.innerHTML = '<p style="padding:24px; color:var(--text-muted);">Loading...</p>';
+  container.innerHTML = loadingState(`Loading...`);
 
   let role = null;
   let employeeCount = 0;
@@ -224,7 +225,7 @@ async function mountForm(container, editId, back) {
         <div class="form-footer">
           ${isEdit && !role.is_system && hasRight('roles.manage') ? `<div class="footer-left"><button type="button" class="btn btn-outline text-danger" id="btn-delete-role">Delete</button></div>` : ''}
           <button type="button" class="btn btn-outline" id="btn-cancel">${readOnly ? 'Back' : 'Cancel'}</button>
-          ${readOnly ? '' : `<button type="submit" class="btn btn-teal-primary" id="btn-save">${isEdit ? 'Save' : 'Create'}</button>`}
+          ${readOnly ? '' : `<button type="submit" class="btn btn-primary" id="btn-save">${isEdit ? 'Save' : 'Create'}</button>`}
         </div>
       </div>
     </form>`;

@@ -1,3 +1,4 @@
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -22,14 +23,14 @@ export async function mount(container) {
     </div>
 
     <!-- Submenu Navigation Tabs -->
-    <div style="display:flex; gap:8px; border-bottom:1px solid var(--border-subtle); margin-bottom:20px; overflow-x:auto;">
+    <div class="tabs">
       <button class="date-chip active" data-inv-tab="stock">Available Stock</button>
       <button class="date-chip" data-inv-tab="valuation">Inventory Valuation</button>
       <button class="date-chip" data-inv-tab="expiry">Expiry Tracking</button>
       <button class="date-chip" data-inv-tab="assemblies">Recipe / BOM Assemblies</button>
     </div>
 
-    <div class="chart-box" style="padding:0;">
+    <div class="chart-box flush">
       <div id="inv-table-content"></div>
     </div>
   `;
@@ -58,13 +59,13 @@ export async function mount(container) {
     const tableArea = document.getElementById('inv-table-content');
     if (!actionArea || !tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Fetching ${activeTab} records...</p>`;
+    tableArea.innerHTML = loadingState(`Fetching ${activeTab} records...`);
 
     switch (activeTab) {
       case 'stock':
         actionArea.innerHTML = `
           <button class="btn btn-outline" id="btn-quick-adjust">
-            <i data-lucide="sliders" style="width:16px; height:16px; margin-right:6px;"></i> Stock Adjustment
+            <i data-lucide="sliders"></i> Stock Adjustment
           </button>
         `;
         document.getElementById('btn-quick-adjust').onclick = () => { window.location.hash = '#stock-adjustments?view=new'; };
@@ -74,7 +75,7 @@ export async function mount(container) {
       case 'valuation':
         actionArea.innerHTML = `
           <button class="btn btn-outline" id="btn-export-val">
-            <i data-lucide="printer" style="width:16px; height:16px; margin-right:6px;"></i> Print Valuation
+            <i data-lucide="printer"></i> Print Valuation
           </button>
         `;
         document.getElementById('btn-export-val').onclick = () => window.print();
@@ -83,8 +84,8 @@ export async function mount(container) {
 
       case 'expiry':
         actionArea.innerHTML = `
-          <button class="btn btn-teal-primary" id="btn-log-batch">
-            <i data-lucide="calendar-plus" style="width:16px; height:16px; margin-right:6px;"></i> Register Perishable Batch
+          <button class="btn btn-primary" id="btn-log-batch">
+            <i data-lucide="calendar-plus"></i> Register Perishable Batch
           </button>
         `;
         document.getElementById('btn-log-batch').onclick = () => openBatchModal();
@@ -93,8 +94,8 @@ export async function mount(container) {
 
       case 'assemblies':
         actionArea.innerHTML = `
-          <button class="btn btn-teal-primary" id="btn-new-recipe">
-            <i data-lucide="layers" style="width:16px; height:16px; margin-right:6px;"></i> Configure Recipe (BOM)
+          <button class="btn btn-primary" id="btn-new-recipe">
+            <i data-lucide="layers"></i> Configure Recipe (BOM)
           </button>
         `;
         document.getElementById('btn-new-recipe').onclick = () => openRecipeBuilderModal();
@@ -119,7 +120,7 @@ export async function mount(container) {
 
     const { data, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -158,7 +159,7 @@ export async function mount(container) {
 
     const { data: items, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -246,7 +247,7 @@ export async function mount(container) {
 
     const { data: batches, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -301,27 +302,27 @@ export async function mount(container) {
               <label>Target Product</label>
               <select name="product_id" required>${prodOpts}</select>
             </div>
-            <div class="form-row" style="display:flex; gap:12px;">
-              <div class="form-group" style="flex:1;">
+            <div class="form-row row">
+              <div class="form-group grow">
                 <label>Batch / Lot #</label>
                 <input type="text" name="batch_number" required value="BATCH-${docStamp()}" />
               </div>
-              <div class="form-group" style="flex:1;">
+              <div class="form-group grow">
                 <label>Quantity Received</label>
                 <input type="number" step="1" min="1" name="quantity_received" value="10" required />
               </div>
             </div>
-            <div class="form-row" style="display:flex; gap:12px;">
-              <div class="form-group" style="flex:1;">
+            <div class="form-row row">
+              <div class="form-group grow">
                 <label>Perishable Expiry Date</label>
                 <input type="date" name="expiry_date" required />
               </div>
-              <div class="form-group" style="flex:1;">
+              <div class="form-group grow">
                 <label>Supplier Vendor</label>
                 <select name="supplier_id">${suppOpts}</select>
               </div>
             </div>
-            <button type="submit" class="btn btn-teal-primary btn-block">Log Batch</button>
+            <button type="submit" class="btn btn-primary btn-block">Log Batch</button>
           </form>
         `,
         onSubmit: async (fd) => {
@@ -356,7 +357,7 @@ export async function mount(container) {
       .select('*, parent:products!product_assemblies_parent_product_id_fkey(name), raw:products!product_assemblies_raw_material_id_fkey(name)');
 
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -400,7 +401,7 @@ export async function mount(container) {
             <label>Deduction Quantity per Unit Sold</label>
             <input type="number" step="0.001" min="0.001" name="quantity_required" value="1.0" required />
           </div>
-          <button type="submit" class="btn btn-teal-primary btn-block">Commit Recipe Link</button>
+          <button type="submit" class="btn btn-primary btn-block">Commit Recipe Link</button>
         </form>
       `,
       onSubmit: async (fd) => {

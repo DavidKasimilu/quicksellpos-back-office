@@ -1,3 +1,4 @@
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { renderDataTable } from '../components/DataTable.js';
@@ -12,19 +13,18 @@ export async function mount(container, routeKey) {
   let unsubs = [];
 
   container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:600;">Inventory Reports & Analytics</h3>
+    <div class="page-bar">
+      <div class="page-bar-meta">
       </div>
-      <div>
+      <div class="page-bar-actions">
         <button class="btn btn-outline" id="btn-export-inv-report">
-          <i data-lucide="download" style="width:16px; height:16px; margin-right:6px;"></i> Print / Export Report
+          <i data-lucide="download"></i> Print / Export Report
         </button>
       </div>
     </div>
 
     <!-- Navigation Tabs -->
-    <div style="display:flex; gap:8px; border-bottom:1px solid var(--border-subtle); margin-bottom:20px; overflow-x:auto;">
+    <div class="tabs">
       <button class="date-chip active" data-report-tab="valuation">Valuation Summary</button>
       <button class="date-chip" data-report-tab="reorder">Low Stock Alerts</button>
       <button class="date-chip" data-report-tab="movements">Stock Movement Log</button>
@@ -46,7 +46,7 @@ export async function mount(container, routeKey) {
       </div>
     </div>
 
-    <div class="chart-box" style="padding:0; overflow-x:auto;">
+    <div class="chart-box table-card">
       <div id="inventory-report-table-content"></div>
     </div>
   `;
@@ -68,7 +68,7 @@ export async function mount(container, routeKey) {
     const tableArea = document.getElementById('inventory-report-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Calculating ${activeTab} data...</p>`;
+    tableArea.innerHTML = loadingState(`Calculating ${activeTab} data...`);
 
     if (activeTab === 'valuation') {
       await renderValuationReport(tableArea);
@@ -92,7 +92,7 @@ export async function mount(container, routeKey) {
 
     const { data: items, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -157,7 +157,7 @@ export async function mount(container, routeKey) {
 
     const { data: items, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -214,7 +214,7 @@ export async function mount(container, routeKey) {
   async function renderMovementsReport(target) {
     if (movementsToolbar) { movementsToolbar.destroy(); movementsToolbar = null; }
     const shop = globalState.activeShopId;
-    target.innerHTML = `<div id="mv-toolbar"></div><div style="overflow-x:auto;"><div id="mv-table"></div></div><div id="mv-pager"></div>`;
+    target.innerHTML = `<div id="mv-toolbar"></div><div class="table-wrap"><div id="mv-table"></div></div><div id="mv-pager"></div>`;
     let page = 0;
     const PAGE = 50;
     movementsToolbar = listToolbar(target.querySelector('#mv-toolbar'), {
@@ -226,7 +226,7 @@ export async function mount(container, routeKey) {
     async function load() {
       const f = movementsToolbar.getValues();
       const tableEl = target.querySelector('#mv-table');
-      tableEl.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Loading...</p>`;
+      tableEl.innerHTML = loadingState(`Loading...`);
       let ids = null;
       if (f.search) {
         const t = f.search.replace(/[%,()*]/g, ' ').trim();
@@ -240,7 +240,7 @@ export async function mount(container, routeKey) {
       if (f.to) q = q.lte('created_at', dayEndISO(f.to));
       q = q.range(page * PAGE, page * PAGE + PAGE - 1);
       const { data: rows, count, error } = await q;
-      if (error) { tableEl.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${esc(error.message)}</p>`; return; }
+      if (error) { tableEl.innerHTML = errorState(`${esc(error.message)}`); return; }
 
       const pIds = [...new Set((rows || []).map((r) => r.product_id))];
       const uIds = [...new Set((rows || []).map((r) => r.created_by).filter(Boolean))];

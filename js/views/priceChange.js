@@ -1,3 +1,4 @@
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -11,20 +12,19 @@ export async function mount(container) {
   let unsubs = [];
 
   container.innerHTML = `
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <h3 style="margin:0; font-size:1.25rem; font-weight:600;">Price Change & Revision Logs</h3>
+    <div class="page-bar">
+      <div class="page-bar-meta">
       </div>
-      <div id="price-change-actions"></div>
+      <div class="page-bar-actions" id="price-change-actions"></div>
     </div>
 
     <!-- Navigation Sub-tabs -->
-    <div style="display:flex; gap:8px; border-bottom:1px solid var(--border-subtle); margin-bottom:20px; overflow-x:auto;">
+    <div class="tabs">
       <button class="date-chip active" data-price-tab="audit">Price Revision History</button>
       <button class="date-chip" data-price-tab="bulk">Bulk Price Adjustment</button>
     </div>
 
-    <div class="chart-box" style="padding:0; overflow-x:auto;">
+    <div class="chart-box table-card">
       <div id="price-change-table-content"></div>
     </div>
   `;
@@ -44,20 +44,20 @@ export async function mount(container) {
     const tableArea = document.getElementById('price-change-table-content');
     if (!actionArea || !tableArea) return;
 
-    tableArea.innerHTML = `<p style="padding:24px; color:var(--text-muted);">Fetching ${activeTab} data...</p>`;
+    tableArea.innerHTML = loadingState(`Fetching ${activeTab} data...`);
 
     if (activeTab === 'audit') {
       actionArea.innerHTML = `
-        <button class="btn btn-teal-primary" id="btn-update-single-price">
-          <i data-lucide="edit-3" style="width:16px; height:16px; margin-right:6px;"></i> Update Item Price
+        <button class="btn btn-primary" id="btn-update-single-price">
+          <i data-lucide="edit-3"></i> Update Item Price
         </button>
       `;
       document.getElementById('btn-update-single-price').onclick = () => openSinglePriceUpdateModal();
       await renderPriceAuditTable(tableArea);
     } else {
       actionArea.innerHTML = `
-        <button class="btn btn-teal-primary" id="btn-apply-bulk-price">
-          <i data-lucide="percent" style="width:16px; height:16px; margin-right:6px;"></i> Apply Bulk Price Change
+        <button class="btn btn-primary" id="btn-apply-bulk-price">
+          <i data-lucide="percent"></i> Apply Bulk Price Change
         </button>
       `;
       document.getElementById('btn-apply-bulk-price').onclick = () => openBulkPriceChangeModal();
@@ -80,7 +80,7 @@ export async function mount(container) {
 
     const { data: logs, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -114,7 +114,7 @@ export async function mount(container) {
 
     const { data: products, error } = await query;
     if (error) {
-      target.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${error.message}</p>`;
+      target.innerHTML = errorState(`${error.message}`);
       return;
     }
 
@@ -151,18 +151,18 @@ export async function mount(container) {
     Modal.open({
       title: 'Update Product Price',
       content: `
-        <form id="form-single-price-update" style="display:flex; flex-direction:column; gap:12px;">
+        <form class="stack" id="form-single-price-update">
           <div class="form-group">
             <label>Select Product</label>
             <select name="product_id" id="select-prod-price-update" required>${prodOpts}</select>
           </div>
 
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
+          <div class="form-row row">
+            <div class="form-group grow">
               <label>Retail Price (${currency})</label>
               <input type="number" step="0.01" min="0" name="retail_price" id="input-new-retail" required />
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>Cost Price (${currency})</label>
               <input type="number" step="0.01" min="0" name="cost_price" id="input-new-cost" required />
             </div>
@@ -173,7 +173,7 @@ export async function mount(container) {
             <input type="text" name="reason" placeholder="e.g. Inflation / Supplier cost increase" required />
           </div>
 
-          <button type="submit" class="btn btn-teal-primary btn-block" style="margin-top:8px;">Apply New Price & Log Change</button>
+          <button type="submit" class="btn btn-primary btn-block mt-2">Apply New Price & Log Change</button>
         </form>
       `,
       onOpen: () => {
@@ -248,14 +248,14 @@ export async function mount(container) {
     Modal.open({
       title: 'Apply Bulk Price Adjustment',
       content: `
-        <form id="form-bulk-price-change" style="display:flex; flex-direction:column; gap:12px;">
+        <form class="stack" id="form-bulk-price-change">
           <div class="form-group">
             <label>Filter Target Category</label>
             <select name="category_id">${catOpts}</select>
           </div>
 
-          <div class="form-row" style="display:flex; gap:12px;">
-            <div class="form-group" style="flex:1;">
+          <div class="form-row row">
+            <div class="form-group grow">
               <label>Adjustment Mode</label>
               <select name="adjustment_mode" required>
                 <option value="percentage_increase">Percentage Increase (+%)</option>
@@ -264,7 +264,7 @@ export async function mount(container) {
                 <option value="flat_decrease">Flat Amount Decrease (-${currency})</option>
               </select>
             </div>
-            <div class="form-group" style="flex:1;">
+            <div class="form-group grow">
               <label>Adjustment Rate / Value</label>
               <input type="number" step="0.01" min="0.01" name="adjustment_value" placeholder="e.g. 10" required />
             </div>
@@ -275,7 +275,7 @@ export async function mount(container) {
             <input type="text" name="reason" placeholder="e.g. Storewide price increase" required />
           </div>
 
-          <button type="submit" class="btn btn-teal-primary btn-block" style="margin-top:8px;">Execute Bulk Price Adjustment</button>
+          <button type="submit" class="btn btn-primary btn-block mt-2">Execute Bulk Price Adjustment</button>
         </form>
       `,
       onSubmit: async (fd) => {

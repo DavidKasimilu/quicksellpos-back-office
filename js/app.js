@@ -1,3 +1,4 @@
+import { confirmDialog } from './components/Confirm.js';
 import { initTheme } from './theme.js';
 import { initNav, refreshNav } from './nav.js';
 import { Auth } from './auth.js';
@@ -563,7 +564,7 @@ function bindGlobalNavActions() {
   const logoutBtn = document.getElementById('btn-logout');
   if (logoutBtn) {
     logoutBtn.onclick = async () => {
-      if (confirm('Are you sure you want to log out of QuickSell POS?')) {
+      if (await confirmDialog({ title: 'Sign out?', message: 'Are you sure you want to log out of QuickSell POS?', confirmLabel: 'Sign out' })) {
         tearDownRealtime();
         DeviceTracker.stopTracking();
         await Auth.signOut();

@@ -1,3 +1,4 @@
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -177,10 +178,10 @@ async function mountList(container) {
   let perPage = 10;
 
   container.innerHTML = `
-    <div class="chart-box" style="padding:0;">
+    <div class="chart-box flush">
       <div class="page-toolbar">
         <div>
-          ${canManage ? '<button class="btn btn-teal-primary" id="btn-create-employee">Create employee</button>' : ''}
+          ${canManage ? '<button class="btn btn-primary" id="btn-create-employee">Create employee</button>' : ''}
         </div>
         <div class="toolbar-icons">
           <input type="search" class="toolbar-search hidden" id="emp-search" placeholder="Search employees" />
@@ -194,7 +195,7 @@ async function mountList(container) {
           </div>
         </div>
       </div>
-      <div id="emp-table" style="overflow-x:auto;"></div>
+      <div class="table-wrap" id="emp-table"></div>
       <div class="table-footer" id="emp-footer"></div>
     </div>
   `;
@@ -241,7 +242,7 @@ async function mountList(container) {
 
   // ---- data ----------------------------------------------------------------
   async function load() {
-    tableEl.innerHTML = '<p style="padding:24px; color:var(--text-muted);">Loading employees...</p>';
+    tableEl.innerHTML = loadingState(`Loading employees...`);
 
     // the database already limits this to the shops the person works in
     const q = supabase.from('profiles').select('*, shops!shop_id(name)').order('full_name');
@@ -259,7 +260,7 @@ async function mountList(container) {
     });
 
     if (staffRes.error) {
-      tableEl.innerHTML = `<p style="padding:20px; color:var(--color-danger);">${esc(staffRes.error.message)}</p>`;
+      tableEl.innerHTML = errorState(`${esc(staffRes.error.message)}`);
       footerEl.innerHTML = '';
       return;
     }
@@ -281,7 +282,7 @@ async function mountList(container) {
       tableEl.innerHTML = `
         <div style="padding:48px 24px; text-align:center; color:var(--text-subtle);">
           <p style="font-size:0.9rem; margin-bottom:8px;">${search ? 'No employees match your search.' : 'No employees yet.'}</p>
-          ${!search && canManage ? '<button class="btn btn-teal-primary btn-sm" id="btn-empty-add">Create the first employee</button>' : ''}
+          ${!search && canManage ? '<button class="btn btn-primary btn-sm" id="btn-empty-add">Create the first employee</button>' : ''}
         </div>`;
       footerEl.innerHTML = '';
       const emptyBtn = tableEl.querySelector('#btn-empty-add');
@@ -407,7 +408,7 @@ async function mountForm(container, editId) {
     return;
   }
 
-  container.innerHTML = '<p style="padding:24px; color:var(--text-muted);">Loading...</p>';
+  container.innerHTML = loadingState(`Loading...`);
 
   const [rolesRes, shopsRes, memberRes, pinRes, esRes] = await Promise.all([
     loadRoles(),
@@ -485,7 +486,7 @@ async function mountForm(container, editId) {
         <div class="form-group hidden" id="pin-block">
           <label>POS login PIN <span class="req">*</span></label>
           ${pinBoxesHtml('emp-pin')}
-          <div style="margin-top:8px;">
+          <div class="mt-2">
             <button type="button" class="btn btn-outline btn-sm" id="btn-suggest-pin"><i data-lucide="wand-sparkles"></i> Suggest a PIN</button>
           </div>
           <p class="hint" id="pin-hint"></p>
@@ -536,7 +537,7 @@ async function mountForm(container, editId) {
             <button type="button" class="btn btn-outline" id="btn-reset-pw">Reset password</button>
           </div>` : ''}
           <button type="button" class="btn btn-outline" id="btn-cancel">Cancel</button>
-          <button type="submit" class="btn btn-teal-primary" id="btn-save">${isEdit ? 'Save' : 'Create'}</button>
+          <button type="submit" class="btn btn-primary" id="btn-save">${isEdit ? 'Save' : 'Create'}</button>
         </div>
       </div>
     </form>

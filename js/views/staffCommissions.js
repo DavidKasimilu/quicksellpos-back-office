@@ -1,3 +1,4 @@
+import { loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Toast } from '../components/Toast.js';
@@ -34,33 +35,33 @@ async function mountList(container) {
   setTitle('Service staff commissions');
   const canManage = hasRight('employees.manage');
   const currency = globalState.preferences?.currency || 'KES';
-  container.innerHTML = '<p style="padding:24px; color:var(--text-muted);">Loading...</p>';
+  container.innerHTML = loadingState(`Loading...`);
 
   const { data, error } = await scoped(supabase.from('sales_commission_runs').select('*').order('created_at', { ascending: false }));
   if (error) {
-    container.innerHTML = `<div class="form-card"><p style="color:var(--color-danger);">${esc(error.message)}</p><p style="color:var(--text-muted); font-size:0.85rem;">Run the 20261129 migration in Supabase first.</p></div>`;
+    container.innerHTML = `<div class="form-card"><p class="text-danger">${esc(error.message)}</p><p style="color:var(--text-muted); font-size:0.85rem;">Run the 20261129 migration in Supabase first.</p></div>`;
     return;
   }
   const runs = data || [];
 
   if (!runs.length) {
     container.innerHTML = `
-      <div class="chart-box" style="padding:0;">
+      <div class="chart-box flush">
         <div class="empty-state">
           <div class="empty-icon"><i data-lucide="list"></i></div>
           <h4>Sales commission</h4>
           <p>Calculate sales commission for the sales done by service staff.</p>
-          ${canManage ? '<button class="btn btn-teal-primary" id="btn-calc">Calculate sales commission</button>' : ''}
+          ${canManage ? '<button class="btn btn-primary" id="btn-calc">Calculate sales commission</button>' : ''}
         </div>
       </div>`;
   } else {
     container.innerHTML = `
-      <div class="chart-box" style="padding:0;">
+      <div class="chart-box flush">
         <div class="page-toolbar">
-          <div>${canManage ? '<button class="btn btn-teal-primary" id="btn-calc">Calculate sales commission</button>' : ''}</div>
+          <div>${canManage ? '<button class="btn btn-primary" id="btn-calc">Calculate sales commission</button>' : ''}</div>
           <div class="toolbar-icons"><button type="button" class="toolbar-icon-btn" id="btn-refresh" title="Refresh"><i data-lucide="refresh-cw"></i></button></div>
         </div>
-        <div style="overflow-x:auto;">
+        <div class="table-wrap">
           <table class="data-table">
             <thead><tr><th>Name</th><th>Period</th><th>Shops</th><th>Commission total</th></tr></thead>
             <tbody>
@@ -107,7 +108,7 @@ async function mountView(container, id) {
         <thead><tr><th>Employee</th><th>Receipt(s) total</th><th>Commission rate</th><th>Commission value</th></tr></thead>
         <tbody>
           ${lines.map((l) => `<tr><td>${esc(l.store_staff?.full_name || '-')}</td><td>${money(l.receipts_total)} ${esc(currency)}</td><td>${Number(l.rate)}%</td><td><strong>${money(l.commission_value)} ${esc(currency)}</strong></td></tr>`).join('')}
-          <tr><td colspan="3" style="text-align:right;"><strong>Total</strong></td><td><strong>${money(run.total_value)} ${esc(currency)}</strong></td></tr>
+          <tr><td class="text-right" colspan="3"><strong>Total</strong></td><td><strong>${money(run.total_value)} ${esc(currency)}</strong></td></tr>
         </tbody>
       </table>
       <div class="form-footer" style="margin-top:18px;"><button class="btn btn-outline" id="btn-back">Back</button></div>
@@ -123,7 +124,7 @@ async function mountForm(container) {
     return;
   }
   const currency = globalState.preferences?.currency || 'KES';
-  container.innerHTML = '<p style="padding:24px; color:var(--text-muted);">Loading...</p>';
+  container.innerHTML = loadingState(`Loading...`);
 
   const [shopsRes, staffRes, typesRes] = await Promise.all([
     supabase.from('shops').select('id, name').order('name'),
@@ -165,7 +166,7 @@ async function mountForm(container) {
       <div class="form-card">
         <div class="form-footer">
           <button type="button" class="btn btn-outline" id="btn-cancel">Cancel</button>
-          <button type="submit" class="btn btn-teal-primary" id="btn-save">Save</button>
+          <button type="submit" class="btn btn-primary" id="btn-save">Save</button>
         </div>
       </div>
     </form>`;

@@ -1,3 +1,5 @@
+import { confirmDialog } from '../components/Confirm.js';
+import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { renderDataTable } from '../components/DataTable.js';
@@ -29,10 +31,10 @@ export async function mount(container, activeTab, queryParams) {
     container.innerHTML = `
       <div class="doc-head">
         <h3 class="doc-title">Purchase Orders <span class="badge badge-teal" id="po-count">0</span></h3>
-        <div class="doc-actions">${canManage ? `<a class="btn btn-teal-primary" href="${BASE}?view=new"><i data-lucide="plus-circle" style="width:16px;height:16px;margin-right:6px;"></i> New purchase order</a>` : ''}</div>
+        <div class="doc-actions">${canManage ? `<a class="btn btn-primary" href="${BASE}?view=new"><i data-lucide="plus-circle"></i> New purchase order</a>` : ''}</div>
       </div>
-      <div class="chart-box" style="padding:0;">
-        <div id="po-toolbar"></div><div style="overflow-x:auto;"><div id="po-table"></div></div><div id="po-pager"></div>
+      <div class="chart-box flush">
+        <div id="po-toolbar"></div><div class="table-wrap"><div id="po-table"></div></div><div id="po-pager"></div>
       </div>`;
     icons();
     const { data: suppliers } = await supabase.from('suppliers').select('id, name').eq('shop_id', globalState.activeShopId || NIL_UUID).order('name');
@@ -50,7 +52,7 @@ export async function mount(container, activeTab, queryParams) {
     async function load() {
       const f = tb.getValues();
       const tableEl = container.querySelector('#po-table');
-      tableEl.innerHTML = `<p style="padding:24px;color:var(--text-muted);">Loading...</p>`;
+      tableEl.innerHTML = loadingState(`Loading...`);
       let q = supabase.from('purchase_orders').select('*, suppliers(name), profiles(full_name)', { count: 'exact' }).order('created_at', { ascending: false });
       q = scoped(q);
       if (f.search) { const s = f.search.replace(/[%,()*]/g, ' ').trim(); if (s) q = q.ilike('po_number', `%${s}%`); }
@@ -60,7 +62,7 @@ export async function mount(container, activeTab, queryParams) {
       if (f.to) q = q.lte('created_at', dayEndISO(f.to));
       q = q.range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
       const { data: rows, count, error } = await q;
-      if (error) { tableEl.innerHTML = `<p style="padding:20px;color:var(--color-danger);">${esc(error.message)}</p>`; return; }
+      if (error) { tableEl.innerHTML = errorState(`${esc(error.message)}`); return; }
       const prog = {};
       if (rows?.length) {
         const { data: its } = await supabase.from('purchase_order_items').select('po_id, quantity_ordered, quantity_received').in('po_id', rows.map((r) => r.id));
@@ -90,7 +92,7 @@ export async function mount(container, activeTab, queryParams) {
   async function renderEditor() {
     if (!canManage) { window.location.hash = BASE; return; }
     const shopId = globalState.activeShopId || NIL_UUID;
-    container.innerHTML = `<p style="padding:24px;color:var(--text-muted);">Loading...</p>`;
+    container.innerHTML = loadingState(`Loading...`);
     const [{ data: suppliers }, { data: products }, { data: inv }, number] = await Promise.all([
       supabase.from('suppliers').select('id, name').eq('shop_id', shopId).order('name'),
       supabase.from('products').select('id, name, sku, barcode, cost_price, retail_price').eq('shop_id', shopId).eq('is_active', true).is('deleted_at', null).order('name').limit(5000),
@@ -112,7 +114,7 @@ export async function mount(container, activeTab, queryParams) {
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <a class="btn btn-outline" href="${BASE}" id="btn-cancel">Cancel</a>
           <button class="btn btn-outline" id="btn-draft">Save as draft</button>
-          <button class="btn btn-teal-primary" id="btn-order">Save and mark as ordered</button>
+          <button class="btn btn-primary" id="btn-order">Save and mark as ordered</button>
         </div>
       </div>`;
     icons();
@@ -152,10 +154,10 @@ export async function mount(container, activeTab, queryParams) {
 
   // =========================== DETAIL ===========================
   async function renderDetail() {
-    container.innerHTML = `<p style="padding:24px;color:var(--text-muted);">Loading...</p>`;
+    container.innerHTML = loadingState(`Loading...`);
     const { data: po, error } = await supabase.from('purchase_orders').select('*, suppliers(name), profiles(full_name)').eq('id', id).maybeSingle();
     if (error || !po) {
-      container.innerHTML = `${docHeader({ title: 'Purchase order not found', backHref: BASE })}<p style="color:var(--color-danger);">${esc(error?.message || 'Not found or no access.')}</p>`;
+      container.innerHTML = `${docHeader({ title: 'Purchase order not found', backHref: BASE })}<p class="text-danger">${esc(error?.message || 'Not found or no access.')}</p>`;
       return icons();
     }
     const [{ data: items }, { data: grns }] = await Promise.all([
@@ -170,16 +172,16 @@ export async function mount(container, activeTab, queryParams) {
     container.innerHTML = `
       ${docHeader({
         title: esc(po.po_number), backHref: BASE, badgeHtml: badge(st),
-        actionsHtml: `<button class="btn btn-outline" id="btn-print"><i data-lucide="printer" style="width:16px;height:16px;margin-right:6px;"></i> Print</button>
-          ${canManage && st === 'draft' ? `<button class="btn btn-teal-primary" id="btn-order">Mark as ordered</button><button class="btn btn-outline" id="btn-cancel-po" style="color:var(--color-danger);">Cancel PO</button>` : ''}
-          ${canManage && st === 'ordered' ? `<a class="btn btn-teal-primary" href="#goods-received-note?view=new&po=${po.id}">Receive goods</a>
-            ${received > 0 ? `<button class="btn btn-outline" id="btn-close-po">Close PO</button>` : `<button class="btn btn-outline" id="btn-cancel-po" style="color:var(--color-danger);">Cancel PO</button>`}` : ''}`,
+        actionsHtml: `<button class="btn btn-outline" id="btn-print"><i data-lucide="printer"></i> Print</button>
+          ${canManage && st === 'draft' ? `<button class="btn btn-primary" id="btn-order">Mark as ordered</button><button class="btn btn-outline text-danger" id="btn-cancel-po">Cancel PO</button>` : ''}
+          ${canManage && st === 'ordered' ? `<a class="btn btn-primary" href="#goods-received-note?view=new&po=${po.id}">Receive goods</a>
+            ${received > 0 ? `<button class="btn btn-outline" id="btn-close-po">Close PO</button>` : `<button class="btn btn-outline text-danger" id="btn-cancel-po">Cancel PO</button>`}` : ''}`,
       })}
       <div class="doc-card">${docMeta([
         ['Supplier', po.suppliers?.name], ['Created', fmtDateTime(po.created_at)], ['Created by', po.profiles?.full_name],
         ['Expected', po.expected_date ? new Date(`${po.expected_date}T00:00:00`).toLocaleDateString() : ''], ['Received so far', `${qtyFmt(received)} of ${qtyFmt(ordered)} units`], ['Notes', po.notes],
       ])}</div>
-      <div class="doc-card"><h4>Items</h4><div style="overflow-x:auto;"><table class="doc-lines">
+      <div class="doc-card"><h4>Items</h4><div class="table-wrap"><table class="doc-lines">
         <thead><tr><th>#</th><th>Product</th><th class="num">Ordered</th><th class="num">Received</th><th class="num">Outstanding</th><th class="num">Unit cost</th><th class="num">Line total</th></tr></thead>
         <tbody>${rows.map((i, n) => { const got = Number(i.quantity_received || 0); const left = Math.max(0, Number(i.quantity_ordered) - got); return `
           <tr><td>${n + 1}</td><td><strong>${esc(i.products?.name || 'Product')}</strong></td><td class="num">${qtyFmt(i.quantity_ordered)}</td><td class="num">${qtyFmt(got)}</td>
@@ -194,8 +196,8 @@ export async function mount(container, activeTab, queryParams) {
     const setStatus = (status) => supabase.from('purchase_orders').update({ status, updated_at: new Date().toISOString() }).eq('id', id);
     const bind = (sel, fn) => { const b = container.querySelector(sel); if (b) b.onclick = () => fn(b); };
     bind('#btn-order', (b) => runAction(b, () => setStatus('ordered'), 'Marked as ordered.', renderDetail));
-    bind('#btn-cancel-po', (b) => { if (confirm('Cancel this purchase order?')) runAction(b, () => setStatus('cancelled'), 'Purchase order cancelled.', renderDetail); });
-    bind('#btn-close-po', (b) => { if (confirm('Close this PO? The remaining quantities will no longer be expected.')) runAction(b, () => setStatus('received'), 'Purchase order closed.', renderDetail); });
+    bind('#btn-cancel-po', async (b) => { if (await confirmDialog({ title: 'Cancel?', message: 'Cancel this purchase order?', confirmLabel: 'Yes, cancel', cancelLabel: 'Go back', danger: true })) runAction(b, () => setStatus('cancelled'), 'Purchase order cancelled.', renderDetail); });
+    bind('#btn-close-po', async (b) => { if (await confirmDialog({ title: 'Close?', message: 'Close this PO? The remaining quantities will no longer be expected.', confirmLabel: 'Close' })) runAction(b, () => setStatus('received'), 'Purchase order closed.', renderDetail); });
     container.querySelector('#btn-print').onclick = () => printDocument(`PO ${po.po_number}`, `
       <h2>Purchase Order ${esc(po.po_number)}</h2>
       <div class="meta"><div>Supplier: ${esc(po.suppliers?.name || '-')}</div><div>Date: ${esc(fmtDateTime(po.created_at))}</div>

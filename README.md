@@ -102,3 +102,20 @@ Distributed under the MIT License. See `LICENSE` for more information.
 Developed and maintained by **David Kasimilu**.
 
 For inquiries, support, or bug reporting, feel free to open an issue or reach out directly.
+
+## UI patterns (use these instead of inline styles)
+
+| Need | Use |
+|---|---|
+| Page title | Set by the router in the top bar. Do **not** add an `<h3>` title inside a view. |
+| Counts + actions row | `<div class="page-bar"><div class="page-bar-meta">…</div><div class="page-bar-actions">…</div></div>` - at most one `btn-primary` |
+| Buttons | `btn btn-primary` / `btn btn-outline` / `btn btn-danger` (+ `btn-sm`). Icons in buttons need no inline size. |
+| Loading / empty / error | `loadingState()`, `emptyState({icon,title,text})`, `errorState(msg)` from `components/States.js` |
+| Confirmation | `if (!(await confirmDialog({ title, message, confirmLabel, danger }))) return;` from `components/Confirm.js` |
+| Dialogs | `Modal.open({ title, content, onSubmit, onClose })` (Esc / outside-click / X all close it) |
+| Forms | `.form-grid` (2 columns, `.span-2` for full width) and `.form-actions` |
+| Layout helpers | `.row`, `.row-sm`, `.row-center`, `.row-between`, `.stack`, `.grow`, `.table-wrap`, `.tabs`, `.text-muted`, `.text-right` |
+| Colours / spacing | Only the variables in `css/tokens.css`. Never raw hex. |
+| Navigation | Add one line to `NAV` in `js/nav.js` and a route in `js/router.js`. |
+
+Exception: `confirm()` is intentionally kept for the "discard unsaved changes?" navigation guards, because they must answer synchronously.

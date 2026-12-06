@@ -1,3 +1,4 @@
+import { Toast } from './Toast.js';
 /**
  * Exporter.js
  * Utility component for exporting datasets to CSV and printable PDF formats.
@@ -12,7 +13,7 @@ export const Exporter = {
    */
   exportToCSV(filename, data, columns = null) {
     if (!data || !data.length) {
-      alert('No data available to export.');
+      Toast.error('No data available to export.');
       return;
     }
 
@@ -63,13 +64,13 @@ export const Exporter = {
    */
   exportToPDF(title, data, columns, summaryMeta = null) {
     if (!data || !data.length) {
-      alert('No data available to generate PDF.');
+      Toast.error('No data available to generate PDF.');
       return;
     }
 
     const printWindow = window.open('', '_blank', 'width=900,height=700');
     if (!printWindow) {
-      alert('Pop-up blocker prevented opening print window.');
+      Toast.error('Pop-up blocker prevented opening print window.');
       return;
     }
 
@@ -128,7 +129,7 @@ export const Exporter = {
             <div class="brand">QuickSell POS</div>
             <div class="title">${title}</div>
           </div>
-          <div style="text-align:right;">
+          <div class="text-right">
             <div class="meta-date">Generated: ${new Date().toLocaleString()}</div>
             <button class="no-print" onclick="window.print()" style="margin-top:6px; background:#0d9488; color:#fff; border:none; padding:6px 12px; border-radius:4px; cursor:pointer; font-weight:600;">Print Report</button>
           </div>

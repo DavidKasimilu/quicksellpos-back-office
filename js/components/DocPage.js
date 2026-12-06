@@ -120,7 +120,7 @@ export function pager(el, { page, pageSize, total, onPage }) {
 // Prints just the document (not the whole app) in a clean window
 export function printDocument(title, bodyHtml) {
   const w = window.open('', '_blank');
-  if (!w) { alert('Allow pop-ups for this site to print.'); return; }
+  if (!w) { Toast.error('Allow pop-ups for this site to print.'); return; }
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
     <style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h2{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:16px}
     th,td{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left;font-size:13px}.r{text-align:right}.meta{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 24px;font-size:13px;margin-top:12px}
