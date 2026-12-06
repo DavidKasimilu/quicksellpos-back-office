@@ -203,192 +203,29 @@
   <!-- ========================================================================= -->
   <div id="app-container" class="app-shell">
     
-    <!-- Left Navigation Rail Bar -->
-    <aside class="sidebar" id="main-sidebar">
-      <div class="sidebar-top">
-        <button class="nav-icon-btn profile-trigger" id="btn-open-profile" data-tooltip="My profile" aria-label="My profile">
-          <i data-lucide="circle-user-round"></i>
-        </button>
-      </div>
-
-      <nav class="sidebar-nav">
-        <a href="#dashboard" class="nav-icon-link active" data-nav="dashboard" data-tooltip="Dashboard" aria-label="Dashboard">
-          <i data-lucide="layout-dashboard"></i>
-        </a>
-        <button class="nav-icon-link" data-menu-trigger="sales" data-tooltip="Sales" aria-label="Sales">
-          <i data-lucide="receipt"></i>
-        </button>
-        <button class="nav-icon-link" data-menu-trigger="products" data-tooltip="Products &amp; catalog" aria-label="Products and catalog">
-          <i data-lucide="package"></i>
-        </button>
-        <button class="nav-icon-link" data-menu-trigger="inventory" data-tooltip="Inventory &amp; stock" aria-label="Inventory and stock">
-          <i data-lucide="boxes"></i>
-        </button>
-        <button class="nav-icon-link" data-menu-trigger="customers" data-tooltip="Customers &amp; debts" aria-label="Customers and debts">
-          <i data-lucide="users"></i>
-        </button>
-        <button class="nav-icon-link" data-menu-trigger="discounts" data-tooltip="Discounts &amp; pricing" aria-label="Discounts and pricing">
-          <i data-lucide="tag"></i>
-        </button>
-        <button class="nav-icon-link" data-menu-trigger="employees" data-tooltip="Employees &amp; staff" aria-label="Employees and staff">
-          <i data-lucide="users-round"></i>
-        </button>
-        <a href="#settings?section=shops" class="nav-icon-link" data-nav="settings" data-tooltip="Settings" aria-label="Settings">
-          <i data-lucide="sliders-horizontal"></i>
-        </a>
-      </nav>
-
-      <div class="sidebar-bottom">
-        <button class="nav-icon-btn text-danger" id="btn-logout" data-tooltip="Sign out" aria-label="Sign out">
-          <i data-lucide="log-out"></i>
-        </button>
-      </div>
-    </aside>
-
-    <!-- Submenu Flyout Menu Panel -->
-    <div id="subnav-flyout" class="subnav-flyout-panel hidden">
-      
-      <!-- 1. SALES MANAGEMENT GROUP -->
-      <div class="subnav-group hidden" data-flyout-parent="sales">
-        <div class="subnav-header">Sales Management</div>
-        <a href="#sales-summary?tab=sales-summary" class="subnav-item" data-nav="sales-summary">Sales Summary</a>
-        <a href="#sales-summary?tab=receipts" class="subnav-item" data-nav="sales-summary">Receipts</a>
-        <a href="#sales-summary?tab=refunds" class="subnav-item" data-nav="sales-summary">Refunds</a>
-        <a href="#sales-summary?tab=sales-by-product" class="subnav-item" data-nav="sales-summary">Sales by product</a>
-        <a href="#sales-summary?tab=sales-by-category" class="subnav-item" data-nav="sales-summary">Sales by category</a>
-        <a href="#sales-summary?tab=sales-by-discount" class="subnav-item" data-nav="sales-summary">Sales by discount</a>
-        <a href="#sales-summary?tab=sales-by-payment-type" class="subnav-item" data-nav="sales-summary">Sales by payment type</a>
-        <a href="#sales-summary?tab=taxes" class="subnav-item" data-nav="sales-summary">Taxes</a>
-        <a href="#sales-summary?tab=charges" class="subnav-item" data-nav="sales-summary">Charges</a>
-        <a href="#shifts" class="subnav-item" data-nav="shifts">Shifts</a>
-        
-        <div class="subnav-dropdown-toggle" data-dropdown-trigger="advanced-sales-report">
-          <span>Advanced Sales Report</span>
-          <i data-lucide="chevron-down" class="dropdown-icon"></i>
-        </div>
-        <div class="subnav-dropdown-content hidden" data-dropdown-content="advanced-sales-report">
-          <a href="#sales-summary?tab=product-wise-receipts" class="subnav-subitem">Product wise receipts</a>
-          <a href="#sales-summary?tab=sales-by-trends" class="subnav-subitem">Sales by trends</a>
-          <a href="#sales-summary?tab=deleted-receipts" class="subnav-subitem">Deleted receipts</a>
-          <a href="#sales-summary?tab=order-type-wise-sales" class="subnav-subitem">Order type wise sales</a>
-          <a href="#sales-summary?tab=product-wise-tax" class="subnav-subitem">Product wise tax</a>
-          <a href="#sales-summary?tab=manual-receipts" class="subnav-subitem">Manual Receipts</a>
-          <a href="#sales-summary?tab=sales-by-orders" class="subnav-subitem">Sales by orders</a>
-          <a href="#sales-summary?tab=product-wise-orders" class="subnav-subitem">Product wise orders</a>
-          <a href="#sales-summary?tab=sales-by-modifiers" class="subnav-subitem">Sales by modifiers</a>
-          <a href="#sales-summary?tab=product-sales-by-other-staff" class="subnav-subitem">Product sales by other staff</a>
-          <a href="#sales-summary?tab=ecommerce-sales" class="subnav-subitem">Ecommerce sales</a>
-        </div>
-
-        <div class="subnav-dropdown-toggle" data-dropdown-trigger="suspicious-reports">
-          <span>Suspicious Reports</span>
-          <i data-lucide="chevron-down" class="dropdown-icon"></i>
-        </div>
-        <div class="subnav-dropdown-content hidden" data-dropdown-content="suspicious-reports">
-          <a href="#sales-summary?tab=product-wise-deleted-receipts" class="subnav-subitem">Product wise deleted receipts</a>
-          <a href="#sales-summary?tab=refund-and-credit-notes" class="subnav-subitem">Refund and credit notes</a>
-          <a href="#sales-summary?tab=deleted-products-in-open-orders" class="subnav-subitem">Deleted products in open orders</a>
-        </div>
-      </div>
-
-      <!-- 2. PRODUCT CATALOG GROUP -->
-      <div class="subnav-group hidden" data-flyout-parent="products">
-        <div class="subnav-header">Product Catalog</div>
-        <a href="#products" class="subnav-item" data-nav="products">Products</a>
-        <a href="#categories" class="subnav-item" data-nav="categories">Categories</a>
-        <a href="#modifiers" class="subnav-item" data-nav="modifiers">Modifiers</a>
-        <a href="#measurements" class="subnav-item" data-nav="measurements">Measurements</a>
-        
-        <div class="subnav-dropdown-toggle" data-dropdown-trigger="products-more">
-          <span>More</span>
-          <i data-lucide="chevron-down" class="dropdown-icon"></i>
-        </div>
-        <div class="subnav-dropdown-content hidden" data-dropdown-content="products-more">
-          <a href="#deleted-items" class="subnav-subitem" data-nav="deleted-items">Deleted Items</a>
-        </div>
-      </div>
-
-      <!-- 3. INVENTORY MANAGEMENT GROUP -->
-      <div class="subnav-group hidden" data-flyout-parent="inventory">
-        <div class="subnav-header">Inventory Management</div>
-        <a href="#available-inventory" class="subnav-item" data-nav="available-inventory">Available inventory</a>
-        <a href="#purchase-orders" class="subnav-item" data-nav="purchase-orders">Purchase orders (PO)</a>
-        <a href="#goods-received-note" class="subnav-item" data-nav="goods-received-note">Goods received note (GRN)</a>
-        <a href="#purchase-return-note" class="subnav-item" data-nav="purchase-return-note">Purchase return note (PRN)</a>
-        <a href="#stock-adjustments" class="subnav-item" data-nav="stock-adjustments">Stock adjustments (SA)</a>
-        <a href="#transfer-of-goods" class="subnav-item" data-nav="transfer-of-goods">Transfer of goods (TOG)</a>
-        <a href="#inventory-counts" class="subnav-item" data-nav="inventory-counts">Inventory counts</a>
-        <a href="#productions" class="subnav-item" data-nav="productions">Productions</a>
-        <a href="#suppliers" class="subnav-item" data-nav="suppliers">Suppliers</a>
-        <a href="#supplier-credit-management" class="subnav-item" data-nav="supplier-credit-management">Supplier credit management</a>
-        <a href="#inventory-history-report" class="subnav-item" data-nav="inventory-history-report">Inventory history report</a>
-        <a href="#inventory-expiry-report" class="subnav-item" data-nav="inventory-expiry-report">Inventory expiry report</a>
-        <a href="#inventory-valuation-report" class="subnav-item" data-nav="inventory-valuation-report">Inventory valuation report</a>
-        <a href="#inventory-summary-report" class="subnav-item" data-nav="inventory-summary-report">Inventory summary report</a>
-        <a href="#backdate-inventory-report" class="subnav-item" data-nav="backdate-inventory-report">Backdate inventory report</a>
-        <a href="#supplier-credit-settlements-report" class="subnav-item" data-nav="supplier-credit-settlements-report">Supplier credit settlements report</a>
-      </div>
-
-      <!-- 4. CUSTOMERS GROUP -->
-      <div class="subnav-group hidden" data-flyout-parent="customers">
-        <div class="subnav-header">Customers</div>
-        <a href="#customers" class="subnav-item" data-nav="customers">Customers</a>
-        <a href="#loyalty" class="subnav-item" data-nav="loyalty">Loyalty</a>
-        <a href="#debtor-management" class="subnav-item" data-nav="debtor-management">Debtor management</a>
-        <a href="#debtor" class="subnav-item" data-nav="debtor">Debtor</a>
-        <a href="#credit-settlements" class="subnav-item" data-nav="credit-settlements">Credit settlements</a>
-        <a href="#settlement-by-payment-types" class="subnav-item" data-nav="settlement-by-payment-types">Settlement by payment types</a>
-      </div>
-
-      <!-- 5. DISCOUNTS & PRICING GROUP -->
-      <div class="subnav-group hidden" data-flyout-parent="discounts">
-        <div class="subnav-header">Discounts & Pricing</div>
-        <a href="#discount-plans" class="subnav-item" data-nav="discount-plans">Discount plans</a>
-        <a href="#pricing-plans" class="subnav-item" data-nav="pricing-plans">Pricing plans</a>
-        <a href="#price-change" class="subnav-item" data-nav="price-change">Price change</a>
-      </div>
-
-      <!-- 6. EMPLOYEES GROUP -->
-      <div class="subnav-group hidden" data-flyout-parent="employees">
-        <div class="subnav-header">Employees</div>
-        <a href="#employees" class="subnav-item" data-nav="employees">Employees</a>
-        <a href="#access-rights" class="subnav-item" data-nav="access-rights">Roles &amp; permissions</a>
-        <div style="height:1px; background:var(--border-subtle); margin:6px 12px;"></div>
-        <a href="#other-staff" class="subnav-item" data-nav="other-staff">Service staff</a>
-        <a href="#staff-commissions" class="subnav-item" data-nav="staff-commissions">Service staff commissions</a>
-        <div style="height:1px; background:var(--border-subtle); margin:6px 12px;"></div>
-        <a href="#access-logs" class="subnav-item" data-nav="access-logs">Access logs</a>
-      </div>
-
-      <!-- 7. SYSTEM & STORE SETUP GROUP -->
-
-
-    </div>
-
-    <!-- Submenu Backdrop -->
-    <div id="subnav-backdrop" class="subnav-backdrop hidden"></div>
+    <!-- Sidebar: rendered by js/nav.js from its NAV config -->
+    <aside class="sidebar" id="main-sidebar" aria-label="Sidebar"></aside>
+    <div id="sb-backdrop" class="sb-backdrop hidden"></div>
 
     <!-- App Body -->
     <div class="main-content">
       
-      <!-- Top Action Bar -->
+      <!-- Top bar: nav toggle, "Section / Page" title (the one page title), active shop, dashboard date filter -->
       <header class="top-bar">
         <div class="top-bar-left">
-          <button class="btn-icon mobile-nav-toggle" id="btn-toggle-sidebar" title="Toggle Navigation">
+          <button class="sidebar-toggle" id="btn-toggle-sidebar" type="button" aria-label="Toggle navigation" aria-expanded="true">
             <i data-lucide="menu"></i>
           </button>
-          <h2 id="current-view-title">Dashboard</h2>
-          <span class="badge badge-teal" id="badge-active-shop">Main Store</span>
+          <div class="crumb">
+            <span class="crumb-section" id="current-view-section"></span>
+            <span class="crumb-sep" aria-hidden="true">/</span>
+            <h2 id="current-view-title">Dashboard</h2>
+          </div>
         </div>
 
         <div class="top-bar-right">
-          <!-- Compact Single-Row Date Filter Controls -->
+          <span class="badge badge-teal" id="badge-active-shop">Main Store</span>
           <div class="date-controls" id="dashboard-date-controls"></div>
-          
-          <div class="profile-summary" id="top-user-pill">
-            <span class="user-role-tag" id="user-role-label">ADMIN</span>
-            <span class="user-email-tag" id="user-email-label">...</span>
-          </div>
         </div>
       </header>
 

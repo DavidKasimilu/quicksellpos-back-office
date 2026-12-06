@@ -1,31 +1,32 @@
 import { globalState } from './state.js';
 import { hasRight } from './components/permissions.js';
 import { ROUTE_RIGHT, FALLBACK_ROUTES } from './components/rights.js';
+import { findNavContext, syncActiveNav } from './nav.js';
 
 const salesTabTitles = {
-  'sales-summary': 'Sales Summary',
+  'sales-summary': 'Sales summary',
   'receipts': 'Receipts',
   'refunds': 'Refunds',
-  'sales-by-product': 'Sales by Product',
-  'sales-by-category': 'Sales by Category',
-  'sales-by-discount': 'Sales by Discount',
-  'sales-by-payment-type': 'Sales by Payment Type',
+  'sales-by-product': 'Sales by product',
+  'sales-by-category': 'Sales by category',
+  'sales-by-discount': 'Sales by discount',
+  'sales-by-payment-type': 'Sales by payment type',
   'taxes': 'Taxes',
   'charges': 'Charges',
   'shifts': 'Shifts',
-  'product-wise-receipts': 'Product Wise Receipts',
-  'sales-by-trends': 'Sales by Trends',
-  'deleted-receipts': 'Deleted Receipts',
-  'order-type-wise-sales': 'Order Type Wise Sales',
-  'product-wise-tax': 'Product Wise Tax',
-  'manual-receipts': 'Manual Receipts',
-  'sales-by-orders': 'Sales by Orders',
-  'product-wise-orders': 'Product Wise Orders',
-  'sales-by-modifiers': 'Sales by Modifiers',
-  'product-sales-by-other-staff': 'Product Sales by Other Staff',
-  'ecommerce-sales': 'Ecommerce Sales',
-  'product-wise-deleted-receipts': 'Product Wise Deleted Receipts',
-  'refund-and-credit-notes': 'Refund & Credit Notes',
+  'product-wise-receipts': 'Product wise receipts',
+  'sales-by-trends': 'Sales by trends',
+  'deleted-receipts': 'Deleted receipts',
+  'order-type-wise-sales': 'Order type wise sales',
+  'product-wise-tax': 'Product wise tax',
+  'manual-receipts': 'Manual receipts',
+  'sales-by-orders': 'Sales by orders',
+  'product-wise-orders': 'Product wise orders',
+  'sales-by-modifiers': 'Sales by modifiers',
+  'product-sales-by-other-staff': 'Product sales by other staff',
+  'ecommerce-sales': 'Ecommerce sales',
+  'product-wise-deleted-receipts': 'Product wise deleted receipts',
+  'refund-and-credit-notes': 'Refund & credit notes',
   'deleted-products-in-open-orders': 'Deleted Products in Open Orders'
 };
 
@@ -36,74 +37,74 @@ const routes = {
     navKey: 'dashboard',
   },
   '#sales-summary': {
-    title: 'Sales Management',
+    title: 'Sales summary',
     loader: () => import('./views/salesReports.js'),
     navKey: 'sales',
   },
   '#products': {
-    title: 'Products List',
+    title: 'Products',
     loader: () => import('./views/products.js'),
     navKey: 'products',
   },
   '#categories': {
-    title: 'Categories Management',
+    title: 'Categories',
     loader: () => import('./views/categories.js'),
     navKey: 'categories',
   },
   '#modifiers': {
-    title: 'Modifiers & Add-ons',
+    title: 'Modifiers',
     loader: () => import('./views/modifiers.js'),
     navKey: 'modifiers',
   },
   '#measurements': {
-    title: 'Units of Measurement',
+    title: 'Measurements',
     loader: () => import('./views/measurements.js'),
     navKey: 'measurements',
   },
   '#barcode-generator': {
-    title: 'Barcode Generator',
+    title: 'Barcode generator',
     loader: () => import('./components/BarcodeGenerator.js'),
     navKey: 'barcode-generator',
   },
   '#deleted-items': {
-    title: 'Deleted Items Archive',
+    title: 'Deleted items',
     loader: () => import('./views/deletedItems.js'),
     navKey: 'deleted-items',
   },
 
   // --- INVENTORY MANAGEMENT ROUTES ---
   '#available-inventory': {
-    title: 'Available Inventory',
+    title: 'Available inventory',
     loader: () => import('./views/inventory.js'),
     navKey: 'available-inventory',
   },
   '#purchase-orders': {
-    title: 'Purchase Orders (PO)',
+    title: 'Purchase orders (PO)',
     loader: () => import('./views/purchaseOrders.js'),
     navKey: 'purchase-orders',
   },
   '#goods-received-note': {
-    title: 'Goods Received Note (GRN)',
+    title: 'Goods received (GRN)',
     loader: () => import('./views/goodsReceivedNotes.js'),
     navKey: 'goods-received-note',
   },
   '#purchase-return-note': {
-    title: 'Purchase Return Note (PRN)',
+    title: 'Purchase returns (PRN)',
     loader: () => import('./views/purchaseReturnNotes.js'),
     navKey: 'purchase-return-note',
   },
   '#stock-adjustments': {
-    title: 'Stock Adjustments (SA)',
+    title: 'Stock adjustments (SA)',
     loader: () => import('./views/stockAdjustments.js'),
     navKey: 'stock-adjustments',
   },
   '#transfer-of-goods': {
-    title: 'Transfer of Goods (TOG)',
+    title: 'Transfer of goods (TOG)',
     loader: () => import('./views/transferOfGoods.js'),
     navKey: 'transfer-of-goods',
   },
   '#inventory-counts': {
-    title: 'Inventory Counts',
+    title: 'Inventory counts',
     loader: () => import('./views/inventoryCounts.js'),
     navKey: 'inventory-counts',
   },
@@ -118,93 +119,93 @@ const routes = {
     navKey: 'suppliers',
   },
   '#supplier-credit-management': {
-    title: 'Supplier Credit Management',
+    title: 'Supplier credit',
     loader: () => import('./views/supplierCredit.js'),
     navKey: 'supplier-credit-management',
   },
   '#inventory-history-report': {
-    title: 'Inventory History Report',
+    title: 'Inventory history',
     loader: () => import('./views/inventoryReports.js'),
     navKey: 'inventory-history-report',
   },
   '#inventory-expiry-report': {
-    title: 'Inventory Expiry Report',
+    title: 'Inventory expiry',
     loader: () => import('./views/inventoryReports.js'),
     navKey: 'inventory-expiry-report',
   },
   '#inventory-valuation-report': {
-    title: 'Inventory Valuation Report',
+    title: 'Inventory valuation',
     loader: () => import('./views/inventoryReports.js'),
     navKey: 'inventory-valuation-report',
   },
   '#inventory-summary-report': {
-    title: 'Inventory Summary Report',
+    title: 'Inventory summary',
     loader: () => import('./views/inventoryReports.js'),
     navKey: 'inventory-summary-report',
   },
   '#backdate-inventory-report': {
-    title: 'Backdate Inventory Report',
+    title: 'Backdated inventory',
     loader: () => import('./views/inventoryReports.js'),
     navKey: 'backdate-inventory-report',
   },
   '#supplier-credit-settlements-report': {
-    title: 'Supplier Credit Settlements Report',
+    title: 'Supplier credit settlements',
     loader: () => import('./views/inventoryReports.js'),
     navKey: 'supplier-credit-settlements-report',
   },
 
   // --- CUSTOMERS ROUTES ---
   '#customers': {
-    title: 'Customers Directory',
+    title: 'Customers',
     loader: () => import('./views/customers.js'),
     navKey: 'customers',
   },
   '#loyalty': {
-    title: 'Loyalty Program',
+    title: 'Loyalty',
     loader: () => import('./views/loyalty.js'),
     navKey: 'loyalty',
   },
   '#debtor-management': {
-    title: 'Debtor Management',
+    title: 'Debtors',
     loader: () => import('./views/debtorManagement.js'),
     navKey: 'debtor-management',
   },
   '#debtor': {
-    title: 'Debtor',
+    title: 'Debtors',
     loader: () => import('./views/debtorManagement.js'),
     navKey: 'debtor',
   },
   '#credit-settlements': {
-    title: 'Credit Settlements',
+    title: 'Credit settlements',
     loader: () => import('./views/creditSettlements.js'),
     navKey: 'credit-settlements',
   },
   '#settlement-by-payment-types': {
-    title: 'Settlement by Payment Types',
+    title: 'Credit settlements',
     loader: () => import('./views/creditSettlements.js'),
     navKey: 'settlement-by-payment-types',
   },
 
   // --- DISCOUNTS & PRICING ROUTES ---
   '#discount-plans': {
-    title: 'Discount Plans',
+    title: 'Discount plans',
     loader: () => import('./views/discountPlans.js'),
     navKey: 'discount-plans',
   },
   '#pricing-plans': {
-    title: 'Pricing Plans',
+    title: 'Pricing plans',
     loader: () => import('./views/pricingPlans.js'),
     navKey: 'pricing-plans',
   },
   '#price-change': {
-    title: 'Price Change',
+    title: 'Price change',
     loader: () => import('./views/priceChange.js'),
     navKey: 'price-change',
   },
 
   // --- EMPLOYEES ROUTES ---
   '#employees': {
-    title: 'Employees Management',
+    title: 'Employees',
     loader: () => import('./views/employees.js'),
     navKey: 'employees',
   },
@@ -224,12 +225,12 @@ const routes = {
     navKey: 'staff-commissions',
   },
   '#access-logs': {
-    title: 'Access Logs',
+    title: 'Access logs',
     loader: () => import('./views/accessLogs.js'),
     navKey: 'access-logs',
   },
   '#shifts': {
-    title: 'Shift Management',
+    title: 'Shifts',
     loader: () => import('./views/shifts.js'),
     navKey: 'shifts',
   },
@@ -265,30 +266,19 @@ export async function navigate() {
     }
   }
 
-  // 2. Resolve & Update Dynamic View Title
+  // 2. Title (the one page title, in the top bar) + "Section /" breadcrumb + browser tab
   const activeTab = queryParams.get('tab') || 'sales-summary';
   let viewTitle = targetRoute.title;
-  if (cleanHash === '#sales-summary' && salesTabTitles[activeTab]) {
-    viewTitle = `Sales | ${salesTabTitles[activeTab]}`;
-  }
+  if (cleanHash === '#sales-summary' && salesTabTitles[activeTab]) viewTitle = salesTabTitles[activeTab];
 
-  if (titleEl) {
-    titleEl.textContent = viewTitle;
-  }
+  const navCtx = findNavContext(fullHash);
+  const sectionEl = document.getElementById('current-view-section');
+  if (sectionEl) sectionEl.textContent = navCtx?.crumb || '';
+  if (titleEl) titleEl.textContent = viewTitle;
+  document.title = `${viewTitle} - QuickSell POS`;
 
-  // 3. Highlight Active Rail Links & Subnav Items
-  document.querySelectorAll('.sidebar-nav .nav-icon-link, .nav-icon-link, .subnav-item, .subnav-subitem').forEach((link) => {
-    const href = link.getAttribute('href');
-    const navKey = link.dataset.nav || link.dataset.menuTrigger;
-
-    if (href === fullHash || (cleanHash === '#sales-summary' && href === fullHash)) {
-      link.classList.add('active');
-    } else if (href === cleanHash || navKey === targetRoute.navKey) {
-      link.classList.add('active');
-    } else {
-      link.classList.remove('active');
-    }
-  });
+  // 3. Highlight the active sidebar link (and open its group)
+  syncActiveNav(fullHash);
 
   // 4. Teardown Cleanup of Previous View
   if (typeof currentCleanup === 'function') {

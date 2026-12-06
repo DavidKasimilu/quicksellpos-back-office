@@ -1,12 +1,11 @@
 import { initTheme } from './theme.js';
+import { initNav, refreshNav } from './nav.js';
 import { Auth } from './auth.js';
 import { globalState } from './state.js';
 import { navigate } from './router.js';
 import { Toast } from './components/Toast.js';
 import { DeviceTracker } from './components/DeviceTracker.js';
 import { supabase } from './supabaseClient.js';
-import { hasRight } from './components/permissions.js';
-import { ROUTE_RIGHT, MENU_RIGHT } from './components/rights.js';
 
 let pendingAuthEmail = '';
 let realtimeChannel = null;
@@ -15,25 +14,27 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 0. Theme (light / dark / system)
   initTheme();
 
-  // 1. Initial Icon Rendering
+  // 1. Sidebar first: it renders the profile / sign-out buttons the binders below look up by id
+  initNav();
+
+  // 2. Icon rendering for the static markup
   if (window.lucide) {
     window.lucide.createIcons();
   }
 
-  // 2. Bind DOM Handlers & Navigation Interactions
+  // 3. Bind DOM Handlers
   bindAuthFormTransitions();
   bindAuthActions();
   bindProfileDrawer();
   bindDateFilters();
   bindGlobalNavActions();
-  bindSidebarFlyoutMenu();
 
-  // 3. Subscribe UI updates to Global State
+  // 4. Subscribe UI updates to Global State
   globalState.subscribe((state) => {
     updateTopBarUserMeta(state);
   });
 
-  // 4. Session Validation & Device Tracker Activation
+  // 5. Session Validation & Device Tracker Activation
   try {
     const sessionState = await Auth.syncSession();
     if (!sessionState?.user) {
@@ -58,166 +59,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     showAuthOverlay(true);
   }
 });
-
-// =========================================================================
-// Pure Click-Based Collapsible Sidebar & Flyout Navigation
-// =========================================================================
-function adjustMenuBoundary(menuElement, triggerElement = null) {
-  if (!menuElement) return;
-
-  const viewportHeight = window.innerHeight;
-  const bottomPadding = 24;
-
-  if (triggerElement) {
-    const rect = triggerElement.getBoundingClientRect();
-    const availableSpace = viewportHeight - rect.top - bottomPadding;
-    const maxAllowed = Math.min(210, Math.max(120, availableSpace));
-    menuElement.style.maxHeight = `${maxAllowed}px`;
-  } else {
-    const rect = menuElement.getBoundingClientRect();
-    const availableSpace = viewportHeight - rect.top - bottomPadding;
-    menuElement.style.maxHeight = `${Math.max(150, availableSpace)}px`;
-  }
-  
-  menuElement.style.overflowY = 'auto';
-}
-
-function bindSidebarFlyoutMenu() {
-  const triggers = document.querySelectorAll('[data-menu-trigger]');
-  const flyoutPanel = document.getElementById('subnav-flyout');
-  const flyoutGroups = document.querySelectorAll('[data-flyout-parent]');
-  const backdrop = document.getElementById('subnav-backdrop');
-  const toggleSidebarBtn = document.getElementById('btn-toggle-sidebar');
-  const sidebar = document.getElementById('main-sidebar');
-  const mainContent = document.querySelector('.main-content');
-
-  if (sidebar) sidebar.classList.add('collapsed');
-  if (mainContent) mainContent.classList.add('expanded');
-
-  function closeFlyout() {
-    if (flyoutPanel) flyoutPanel.classList.add('hidden');
-    if (backdrop) backdrop.classList.add('hidden');
-    triggers.forEach((btn) => btn.classList.remove('active'));
-  }
-
-  function openFlyout(categoryKey, targetBtn) {
-    let hasGroup = false;
-
-    flyoutGroups.forEach((group) => {
-      if (group.dataset.flyoutParent === categoryKey) {
-        group.classList.remove('hidden');
-        hasGroup = true;
-      } else {
-        group.classList.add('hidden');
-      }
-    });
-
-    if (hasGroup) {
-      triggers.forEach((btn) => btn.classList.remove('active'));
-      if (targetBtn) {
-        targetBtn.classList.add('active');
-
-        const rect = targetBtn.getBoundingClientRect();
-        const iconTop = rect.top;
-        const windowHeight = window.innerHeight;
-
-        if (flyoutPanel) {
-          if (iconTop + 320 > windowHeight) {
-            flyoutPanel.style.top = 'auto';
-            flyoutPanel.style.bottom = '16px';
-            flyoutPanel.style.maxHeight = `${windowHeight - 32}px`;
-          } else {
-            flyoutPanel.style.bottom = 'auto';
-            flyoutPanel.style.top = `${Math.max(12, iconTop)}px`;
-            flyoutPanel.style.maxHeight = `${windowHeight - Math.max(12, iconTop) - 24}px`;
-          }
-        }
-      }
-      
-      if (flyoutPanel) flyoutPanel.classList.remove('hidden');
-      if (backdrop) backdrop.classList.remove('hidden');
-    } else {
-      closeFlyout();
-    }
-  }
-
-  if (toggleSidebarBtn && sidebar) {
-    toggleSidebarBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const isCollapsed = sidebar.classList.contains('collapsed');
-      if (isCollapsed) {
-        sidebar.classList.remove('collapsed');
-        if (mainContent) mainContent.classList.remove('expanded');
-      } else {
-        sidebar.classList.add('collapsed');
-        if (mainContent) mainContent.classList.add('expanded');
-        closeFlyout();
-      }
-    });
-  }
-
-  triggers.forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const categoryKey = btn.dataset.menuTrigger;
-
-      if (btn.classList.contains('active') && flyoutPanel && !flyoutPanel.classList.contains('hidden')) {
-        closeFlyout();
-      } else {
-        openFlyout(categoryKey, btn);
-      }
-    });
-  });
-
-  const dropdownTriggers = document.querySelectorAll('[data-dropdown-trigger]');
-  dropdownTriggers.forEach((trigger) => {
-    trigger.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const key = trigger.dataset.dropdownTrigger;
-      const content = document.querySelector(`[data-dropdown-content="${key}"]`);
-
-      if (content) {
-        const isHidden = content.classList.contains('hidden');
-        if (isHidden) {
-          content.classList.remove('hidden');
-          trigger.classList.add('open');
-          adjustMenuBoundary(content, trigger);
-        } else {
-          content.classList.add('hidden');
-          trigger.classList.remove('open');
-        }
-      }
-    });
-  });
-
-  const subnavItems = document.querySelectorAll('.subnav-item, .subnav-subitem');
-  subnavItems.forEach((item) => {
-    item.addEventListener('click', () => {
-      closeFlyout();
-      if (sidebar) sidebar.classList.add('collapsed');
-      if (mainContent) mainContent.classList.add('expanded');
-    });
-  });
-
-  const directNavLinks = document.querySelectorAll('.sidebar-nav a.nav-icon-link');
-  directNavLinks.forEach((link) => {
-    link.addEventListener('click', () => {
-      closeFlyout();
-      if (sidebar) sidebar.classList.add('collapsed');
-      if (mainContent) mainContent.classList.add('expanded');
-    });
-  });
-
-  if (backdrop) {
-    backdrop.addEventListener('click', closeFlyout);
-  }
-
-  document.addEventListener('click', (e) => {
-    if (flyoutPanel && !flyoutPanel.contains(e.target) && !e.target.closest('[data-menu-trigger]')) {
-      closeFlyout();
-    }
-  });
-}
 
 // =========================================================================
 // Supabase Real-Time Channel Synchronization
@@ -713,35 +554,9 @@ function bindDateFilters() {
 }
 
 function updateTopBarUserMeta(state) {
-  const roleEl = document.getElementById('user-role-label');
-  const emailEl = document.getElementById('user-email-label');
   const shopEl = document.getElementById('badge-active-shop');
-
-  if (roleEl) roleEl.textContent = (state.accessRole?.name || state.role || 'cashier').toUpperCase();
-  applyMenuRights(state);
-  if (emailEl) emailEl.textContent = state.user?.email || 'Unauthorized';
   if (shopEl) shopEl.textContent = state.activeShop?.name || 'Main Branch';
-}
-
-// Hide the menu icons and links the person's role has no right to open
-function applyMenuRights(state) {
-  if (!state?.user) return;
-
-  document.querySelectorAll('[data-menu-trigger]').forEach((btn) => {
-    const needed = MENU_RIGHT[btn.dataset.menuTrigger];
-    btn.classList.toggle('hidden', !!needed && !hasRight(needed));
-  });
-
-  const settingsLink = document.querySelector('.sidebar-nav a[data-nav="settings"]');
-  if (settingsLink) settingsLink.classList.toggle('hidden', !hasRight('settings.view'));
-
-  const dashboardLink = document.querySelector('.sidebar-nav a[data-nav="dashboard"]');
-  if (dashboardLink) dashboardLink.classList.toggle('hidden', !hasRight('dashboard.view'));
-
-  document.querySelectorAll('.subnav-item[href], .subnav-subitem[href]').forEach((link) => {
-    const needed = ROUTE_RIGHT[(link.getAttribute('href') || '').split('?')[0]];
-    link.classList.toggle('hidden', !!needed && !hasRight(needed));
-  });
+  refreshNav(state); // user menu + which sidebar links this role may see
 }
 
 function bindGlobalNavActions() {
