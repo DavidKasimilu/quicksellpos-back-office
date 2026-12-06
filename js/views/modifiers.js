@@ -1,3 +1,4 @@
+import { plural } from '../components/plural.js';
 import { confirmDialog } from '../components/Confirm.js';
 import { emptyState, errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
@@ -18,10 +19,10 @@ export async function mount(container) {
       </div>
       <div class="page-bar-actions">
         <button class="btn btn-danger hidden" id="btn-batch-delete-mods">
-          <i data-lucide="trash-2"></i> Delete Selected (<span id="batch-mod-count">0</span>)
+          <i data-lucide="trash-2"></i> Delete selected (<span id="batch-mod-count">0</span>)
         </button>
         <button class="btn btn-primary" id="btn-add-mod-group">
-          <i data-lucide="plus"></i> Create Modifier Group
+          <i data-lucide="plus"></i> Add modifier group
         </button>
       </div>
     </div>
@@ -44,7 +45,7 @@ export async function mount(container) {
     const tableArea = document.getElementById('modifiers-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = loadingState(`Fetching modifier groups...`);
+    tableArea.innerHTML = loadingState(`Loading modifier groups…`);
 
     let query = supabase
       .from('modifier_groups')
@@ -61,13 +62,13 @@ export async function mount(container) {
     }
 
     const countBadge = document.getElementById('modifier-count-badge');
-    if (countBadge) countBadge.textContent = `${groups?.length || 0} groups`;
+    if (countBadge) countBadge.textContent = plural(groups?.length || 0, 'group');
 
     selectedGroupIds.clear();
     updateBatchDeleteButton();
 
     if (!groups || groups.length === 0) {
-      tableArea.innerHTML = emptyState({ icon: 'layers', title: `No modifier groups found.` });
+      tableArea.innerHTML = emptyState({ icon: 'layers', title: 'No modifier groups yet', text: 'Modifier groups let customers pick extras, sizes or toppings.' });
       if (window.lucide) window.lucide.createIcons({ root: container });
       return;
     }
@@ -76,27 +77,27 @@ export async function mount(container) {
       const options = g.modifiers || [];
       const optionsHtml = options.length > 0
         ? options.map((m) => `
-            <span class="badge" style="margin-right:4px; margin-bottom:4px; display:inline-flex; align-items:center; gap:4px; background:var(--border-subtle); color:var(--text-main);">
+            <span class="chip">
               ${m.name} (+${Number(m.price_delta || m.price_impact || 0).toLocaleString()} ${currency})
-              <i data-lucide="x" class="btn-del-opt" data-opt-id="${m.id}" data-opt-name="${m.name}" style="width:12px; height:12px; cursor:pointer; margin-left:4px;" title="Delete Option"></i>
+              <i data-lucide="x" class="btn-del-opt chip-remove" data-opt-id="${m.id}" data-opt-name="${m.name}" title="Delete option"></i>
             </span>
           `).join('')
-        : '<span style="color:var(--text-muted); font-size:0.8rem;">No options added yet</span>';
+        : '<span class="text-note">No options added yet</span>';
 
       return `
         <tr data-group-id="${g.id}">
-          <td style="width:40px; text-align:center;">
+          <td class="col-check">
             <input type="checkbox" class="mod-select-chk" data-id="${g.id}" />
           </td>
           <td><strong>${g.name}</strong></td>
           <td><span class="badge badge-teal">${(g.selection_type || 'single').toUpperCase()}</span></td>
-          <td><div style="display:flex; flex-wrap:wrap; gap:4px; align-items:center;">${optionsHtml}</div></td>
+          <td><div class="chip-list">${optionsHtml}</div></td>
           <td class="text-right">
-            <div style="display:inline-flex; gap:6px;">
+            <div class="row-actions">
               <button class="btn btn-outline btn-sm btn-add-opt" data-id="${g.id}" title="Add Option to Group">
                 <i data-lucide="plus"></i> Option
               </button>
-              <button class="btn btn-outline btn-sm text-danger btn-del-group" data-id="${g.id}" title="Delete Group">
+              <button aria-label="Delete Group" class="btn btn-outline btn-sm text-danger btn-del-group" data-id="${g.id}" title="Delete Group">
                 <i data-lucide="trash-2"></i>
               </button>
             </div>
@@ -106,10 +107,10 @@ export async function mount(container) {
     }).join('');
 
     tableArea.innerHTML = `
-      <table class="data-table" style="width:100%; border-collapse:collapse;">
+      <table class="data-table">
         <thead>
           <tr>
-            <th style="width:40px; text-align:center;">
+            <th class="col-check">
               <input type="checkbox" id="chk-select-all-mods" />
             </th>
             <th>Group Name</th>
@@ -189,7 +190,7 @@ export async function mount(container) {
   // =========================================================================
   function openModifierGroupModal() {
     Modal.open({
-      title: 'Create Modifier Group',
+      title: 'Add modifier group',
       content: `
         <form class="stack" id="form-mod-group-save">
           <div class="form-group">
@@ -203,7 +204,7 @@ export async function mount(container) {
               <option value="multiple">Multiple Selection (Check All That Apply)</option>
             </select>
           </div>
-          <button type="submit" class="btn btn-primary btn-block">Save Group</button>
+          <button type="submit" class="btn btn-primary btn-block">Save</button>
         </form>
       `,
       onSubmit: async (fd) => {
@@ -225,7 +226,7 @@ export async function mount(container) {
 
   function openModifierOptionModal(group) {
     Modal.open({
-      title: `Add Option to "${group.name}"`,
+      title: `Add option to "${group.name}"`,
       content: `
         <form class="stack" id="form-mod-option-save">
           <div class="form-group">
@@ -236,7 +237,7 @@ export async function mount(container) {
             <label>Price Surcharge / Impact (${currency})</label>
             <input type="number" step="0.01" name="price_delta" value="0.00" required />
           </div>
-          <button type="submit" class="btn btn-primary btn-block">Add Option</button>
+          <button type="submit" class="btn btn-primary btn-block">Add option</button>
         </form>
       `,
       onSubmit: async (fd) => {

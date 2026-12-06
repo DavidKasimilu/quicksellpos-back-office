@@ -1,3 +1,4 @@
+import { plural } from '../components/plural.js';
 import { emptyState, errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
@@ -15,7 +16,7 @@ export async function mount(container) {
       </div>
       <div class="page-bar-actions">
         <button class="btn btn-outline" id="btn-refresh-access-logs">
-          <i data-lucide="refresh-cw"></i> Refresh Audit Logs
+          <i data-lucide="refresh-cw"></i> Refresh
         </button>
       </div>
     </div>
@@ -31,7 +32,7 @@ export async function mount(container) {
     const tableArea = document.getElementById('access-logs-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = loadingState(`Fetching system security audit trails...`);
+    tableArea.innerHTML = loadingState(`Loading access logs…`);
 
     let query = supabase
       .from('access_logs')
@@ -48,10 +49,10 @@ export async function mount(container) {
     }
 
     const countBadge = document.getElementById('logs-count-badge');
-    if (countBadge) countBadge.textContent = `${logs?.length || 0} events`;
+    if (countBadge) countBadge.textContent = plural(logs?.length || 0, 'event');
 
     if (!logs || logs.length === 0) {
-      tableArea.innerHTML = emptyState({ icon: 'shield-alert', title: `No security audit logs recorded yet.` });
+      tableArea.innerHTML = emptyState({ icon: 'shield-alert', title: 'No activity yet', text: 'Sign-ins and sensitive actions will be recorded here.' });
       if (window.lucide) window.lucide.createIcons({ root: container });
       return;
     }

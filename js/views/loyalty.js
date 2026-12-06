@@ -14,16 +14,15 @@ export async function mount(container) {
 
   container.innerHTML = `
     <div class="page-bar">
-      <div class="page-bar-meta">
-      </div>
+      <div class="page-bar-meta"></div>
       <div class="page-bar-actions" id="loyalty-actions-container"></div>
     </div>
 
     <!-- Navigation Tabs -->
     <div class="tabs">
-      <button class="date-chip active" data-loyalty-tab="members">Member Balances</button>
-      <button class="date-chip" data-loyalty-tab="rules">Earning & Redemption Rules</button>
-      <button class="date-chip" data-loyalty-tab="logs">Points Activity Log</button>
+      <button class="tab active" data-loyalty-tab="members">Member Balances</button>
+      <button class="tab" data-loyalty-tab="rules">Earning & Redemption Rules</button>
+      <button class="tab" data-loyalty-tab="logs">Points Activity Log</button>
     </div>
 
     <div class="chart-box table-card">
@@ -46,12 +45,12 @@ export async function mount(container) {
     const tableArea = document.getElementById('loyalty-table-content');
     if (!actionArea || !tableArea) return;
 
-    tableArea.innerHTML = loadingState(`Fetching ${activeTab} data...`);
+    tableArea.innerHTML = loadingState(`Loading ${activeTab}…`);
 
     if (activeTab === 'members') {
       actionArea.innerHTML = `
         <button class="btn btn-primary" id="btn-adjust-points">
-          <i data-lucide="plus-circle"></i> Issue / Redeem Points
+          <i data-lucide="plus-circle"></i> Issue or redeem points
         </button>
       `;
       document.getElementById('btn-adjust-points').onclick = () => openAdjustPointsModal();
@@ -59,7 +58,7 @@ export async function mount(container) {
     } else if (activeTab === 'rules') {
       actionArea.innerHTML = `
         <button class="btn btn-primary" id="btn-add-rule">
-          <i data-lucide="settings"></i> Add Loyalty Rule
+          <i data-lucide="plus"></i> Add loyalty rule
         </button>
       `;
       document.getElementById('btn-add-rule').onclick = () => openRuleModal();
@@ -109,7 +108,7 @@ export async function mount(container) {
         { 
           label: 'Available Points', 
           key: 'loyalty_points', 
-          render: (pts) => `<strong style="color:var(--teal-600); font-size:1rem;">${Number(pts || 0).toLocaleString()} pts</strong>` 
+          render: (pts) => `<strong class="num-primary">${Number(pts || 0).toLocaleString()} pts</strong>` 
         },
       ],
       data: customers || [],
@@ -189,7 +188,7 @@ export async function mount(container) {
           render: (pts, row) => {
             const val = Number(pts || 0);
             const isEarn = row.transaction_type === 'earned';
-            return `<strong style="color:${isEarn ? 'var(--teal-600)' : 'var(--color-danger)'};">${isEarn ? `+${val}` : `-${val}`} pts</strong>`;
+            return `<strong class="${isEarn ? 'num-primary' : 'num-danger'}">${isEarn ? `+${val}` : `-${val}`} pts</strong>`;
           } 
         },
         { label: 'Description', key: 'description', render: (d) => d || '-' },
@@ -221,7 +220,7 @@ export async function mount(container) {
       : customerList.map((c) => `<option value="${c.id}">${c.name} (Current: ${c.loyalty_points || 0} pts)</option>`).join('');
 
     Modal.open({
-      title: 'Issue / Redeem Loyalty Points',
+      title: 'Issue or redeem points',
       content: `
         <form class="stack" id="form-adjust-points">
           <div class="form-group">
@@ -248,7 +247,7 @@ export async function mount(container) {
             <input type="text" name="description" placeholder="e.g. Promotional bonus / Checkout redemption" required />
           </div>
 
-          <button type="submit" class="btn btn-primary btn-block mt-2">Process Points Update</button>
+          <button type="submit" class="btn btn-primary btn-block mt-2">Apply points</button>
         </form>
       `,
       onSubmit: async (fd) => {
@@ -289,7 +288,7 @@ export async function mount(container) {
   function openRuleModal(rule = null) {
     const isEdit = !!rule;
     Modal.open({
-      title: isEdit ? `Edit Rule: ${rule.rule_name}` : 'Add Loyalty Rule',
+      title: isEdit ? `Edit rule: ${rule.rule_name}` : 'Add loyalty rule',
       content: `
         <form class="stack" id="form-rule-save">
           <div class="form-group">
@@ -315,7 +314,7 @@ export async function mount(container) {
             </label>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update Rule' : 'Save Rule'}</button>
+          <button type="submit" class="btn btn-primary btn-block">Save</button>
         </form>
       `,
       onSubmit: async (fd) => {

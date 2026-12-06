@@ -4,12 +4,15 @@
    Colours / spacing / radius come from css/tokens.css.
    ========================================================================== */
 :root {
-  --sidebar-width: 248px;      /* expanded sidebar            */
-  --sidebar-rail: 64px;        /* collapsed icon rail         */
+  --sidebar-rail: 64px;        /* always-visible icon rail    */
+  --nav-drawer-width: 280px;   /* full menu drawer            */
   --topbar-height: 64px;
   --drawer-width: 380px;
   --z-topbar: 20;
   --z-sidebar: 30;
+  --z-nav-backdrop: 33;
+  --z-nav-drawer: 34;
+  --z-nav-pop: 36;           /* floating list + account menu */
   --z-drawer: 40;
   --z-modal: 50;
   --z-toast: 60;
@@ -43,25 +46,12 @@ html, body {
   position: relative;
 }
 
-/* current sidebar width: the workspace follows it */
-.app-shell { --sb-w: var(--sidebar-width); }
-.app-shell.sb-collapsed { --sb-w: var(--sidebar-rail); }
+/* the workspace sits to the right of the rail */
+.app-shell { --sb-w: var(--sidebar-rail); }
 
 /* ==========================================================================
-   Sidebar
+   Navigation: rail + drawer + floating list + account menu
    ========================================================================== */
-.sidebar {
-  position: fixed;
-  inset: 0 auto 0 0;
-  width: var(--sb-w);
-  display: flex;
-  flex-direction: column;
-  background: var(--bg-card);
-  border-right: 1px solid var(--border-subtle);
-  z-index: var(--z-sidebar);
-  transition: width var(--transition-smooth), transform var(--transition-smooth);
-}
-
 svg.lucide, i[data-lucide] {
   width: 20px;
   height: 20px;
@@ -70,72 +60,126 @@ svg.lucide, i[data-lucide] {
   stroke-width: 2;
 }
 
-.sb-brand {
+/* ---- Rail: always-visible icon strip --------------------------------------- */
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--sidebar-rail);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  border-right: 1px solid var(--border-subtle);
+  z-index: var(--z-sidebar);
+}
+.rail-top,
+.nav-drawer-head {
   height: var(--topbar-height);
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 14px;
   border-bottom: 1px solid var(--border-faint);
 }
-.sb-logo {
-  width: 36px; height: 36px; flex-shrink: 0;
-  display: grid; place-items: center;
-  border-radius: 10px;
-  background: var(--primary);
-  color: var(--on-primary);
-}
-.sb-brand-name {
-  font-size: 1.0625rem; font-weight: 700; color: var(--text-main);
-  white-space: nowrap; letter-spacing: -0.01em;
-}
-.sb-brand-name span { color: var(--primary-text); }
+.rail-top { justify-content: center; }
+.nav-drawer-head { padding: 0 14px; }        /* puts the burger exactly where the rail's burger is */
 
-/* items must never shrink: the nav scrolls instead */
-.sb-nav > *,
-.sb-group,
-.sb-section,
-.sb-link,
-.sb-leaf { flex-shrink: 0; }
+.rail-burger,
+.sidebar-toggle {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 36px; height: 36px;
+  background: transparent; border: 1px solid transparent; border-radius: var(--radius-md);
+  color: var(--text-secondary); cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+.rail-burger:hover,
+.sidebar-toggle:hover { background: var(--bg-hover); color: var(--text-main); }
+.rail-burger:focus-visible,
+.sidebar-toggle:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--primary-ring); }
+
+.rail-nav {
+  flex: 1; min-height: 0;
+  overflow-y: auto; scrollbar-width: none;
+  padding: var(--space-3) 0;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.rail-nav::-webkit-scrollbar { display: none; }
+.rail-footer {
+  flex-shrink: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-faint);
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.rail-link {
+  position: relative;
+  width: 44px; height: 44px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border: none; border-radius: var(--radius-md);
+  background: transparent; color: var(--text-secondary);
+  cursor: pointer; text-decoration: none;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+.rail-link:hover { background: var(--bg-hover); color: var(--text-main); }
+.rail-link:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--primary-ring); }
+.rail-link.active,
+.rail-link.has-active,
+.rail-link.open { background: var(--primary-soft); color: var(--primary-text); }
+.rail-link.active::before,
+.rail-link.has-active::before {            /* small marker on the section you are in */
+  content: ''; position: absolute; left: -10px; top: 12px; bottom: 12px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--primary);
+}
+
+/* ---- Drawer: the full labelled menu ---------------------------------------- */
+.nav-drawer {
+  position: fixed; inset: 0 auto 0 0;
+  width: var(--nav-drawer-width); max-width: 88vw;
+  display: flex; flex-direction: column;
+  background: var(--bg-card);
+  border-right: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-lg);
+  z-index: var(--z-nav-drawer);
+  visibility: hidden;                      /* also removes it from the tab order while closed */
+  transform: translateX(-100%);
+  transition: transform var(--transition-smooth), visibility 0s linear 0.25s;
+}
+.nav-drawer.open {
+  visibility: visible;
+  transform: none;
+  transition: transform var(--transition-smooth), visibility 0s;
+}
+.sb-backdrop {
+  position: fixed; inset: 0;
+  background: var(--overlay-light);
+  z-index: var(--z-nav-backdrop);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-drawer, .nav-drawer.open { transition: none; }
+}
 
 .sb-nav {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  flex: 1; min-height: 0;
+  overflow-y: auto; overscroll-behavior: contain;
   padding: var(--space-3) 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: flex; flex-direction: column; gap: 2px;
 }
+/* items must never shrink: the nav scrolls instead */
+.sb-nav > *, .sb-group, .sb-section, .sb-link, .sb-leaf { flex-shrink: 0; }
 
-/* one link style for every level */
 .sb-link {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  height: 40px;
-  padding: 0 12px;
-  border: none;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: var(--text-base);
-  font-weight: 500;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; height: 40px; padding: 0 12px;
+  border: none; border-radius: var(--radius-md);
+  background: transparent; color: var(--text-secondary);
+  font: inherit; font-size: var(--text-base); font-weight: 500;
+  text-align: left; text-decoration: none; cursor: pointer;
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 .sb-link:hover { background: var(--bg-hover); color: var(--text-main); }
 .sb-link:focus-visible,
 .sb-section-head:focus-visible,
 .um-btn:focus-visible,
-.um-item:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--primary-ring); }
+.um-item:focus-visible,
+.fly-link:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--primary-ring); }
 .sb-link.active { background: var(--primary-soft); color: var(--primary-text); font-weight: 600; }
 .sb-link svg, .sb-link i { flex-shrink: 0; }
 .sb-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -145,24 +189,18 @@ svg.lucide, i[data-lucide] {
 .open > .sb-section-head .sb-chevron { transform: rotate(180deg); }
 .sb-group.has-active > .sb-group-head { color: var(--primary-text); font-weight: 600; }
 
-/* the pages inside a group */
 .sb-children {
-  display: none;
-  flex-direction: column;
-  gap: 1px;
-  margin: 2px 0 6px 21px;
-  padding-left: 8px;
+  display: none; flex-direction: column; gap: 1px;
+  margin: 2px 0 6px 21px; padding-left: 8px;
   border-left: 1px solid var(--border-subtle);
 }
 .sb-group.open > .sb-children { display: flex; }
 .sb-leaf { height: 34px; font-size: var(--text-sm); padding: 0 10px; }
 
-/* labelled sub-groups (Reports, Inventory) */
 .sb-section-label,
 .sb-section-head {
   display: flex; align-items: center; justify-content: space-between;
-  width: 100%;
-  padding: 10px 10px 4px;
+  width: 100%; padding: 10px 10px 4px;
   border: none; background: transparent;
   font: inherit; font-size: 0.6875rem; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.06em;
@@ -174,16 +212,47 @@ svg.lucide, i[data-lucide] {
 .sb-section.open > .sb-section-items { display: flex; }
 .sb-section:not(:has(.sb-section-head)) { display: flex; flex-direction: column; gap: 1px; }
 
-/* footer: settings + user menu */
 .sb-footer {
-  position: relative;
   flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: flex; flex-direction: column; gap: 2px;
   padding: 10px;
   border-top: 1px solid var(--border-faint);
 }
+
+/* ---- Floating list (click a rail icon) ------------------------------------- */
+.nav-flyout {
+  position: fixed;
+  width: 264px; max-height: calc(100vh - 24px);
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  z-index: var(--z-nav-pop);
+  animation: fly-in 0.14s ease-out;
+}
+@keyframes fly-in { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .nav-flyout { animation: none; } }
+.fly-title, .fly-label {
+  padding: 8px 10px 4px;
+  font-size: 0.6875rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--text-subtle);
+}
+.fly-title { color: var(--text-main); font-size: var(--text-sm); text-transform: none; letter-spacing: 0; padding-bottom: 6px; }
+.fly-section + .fly-section { border-top: 1px solid var(--border-faint); margin-top: 4px; }
+.fly-link {
+  display: flex; align-items: center;
+  height: 34px; padding: 0 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: var(--text-sm); font-weight: 500; text-decoration: none;
+}
+.fly-link:hover { background: var(--bg-hover); color: var(--text-main); }
+.fly-link.active { background: var(--primary-soft); color: var(--primary-text); font-weight: 600; }
+
+/* ---- Account ---------------------------------------------------------------- */
 .um-btn {
   display: flex; align-items: center; gap: 10px;
   width: 100%; padding: 6px 8px;
@@ -206,16 +275,14 @@ svg.lucide, i[data-lucide] {
 .um-caret { width: 16px; height: 16px; color: var(--text-subtle); flex-shrink: 0; }
 
 .um-menu {
-  position: absolute;
-  left: 10px;
-  bottom: calc(100% - 4px);
-  width: max(236px, calc(100% - 20px));
+  position: fixed;
+  width: 240px;
   padding: 6px;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
-  z-index: 5;
+  z-index: calc(var(--z-nav-pop) + 1);
 }
 .um-head { padding: 8px 10px 10px; border-bottom: 1px solid var(--border-faint); margin-bottom: 4px; }
 .um-head-name { font-size: var(--text-base); font-weight: 600; color: var(--text-main); }
@@ -246,13 +313,7 @@ svg.lucide, i[data-lucide] {
   background: var(--tooltip-bg); color: var(--tooltip-text);
   font-size: var(--text-sm); font-weight: 600; white-space: nowrap;
   box-shadow: var(--shadow-md); pointer-events: none;
-  z-index: calc(var(--z-sidebar) + 10);
-}
-
-.sb-backdrop {
-  position: fixed; inset: 0;
-  background: var(--overlay-light);
-  z-index: calc(var(--z-sidebar) - 1);
+  z-index: calc(var(--z-nav-pop) + 2);
 }
 
 /* ==========================================================================
@@ -297,16 +358,6 @@ svg.lucide, i[data-lucide] {
   font-size: var(--text-lg); font-weight: 700; color: var(--text-main);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-
-.sidebar-toggle {
-  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-  width: 36px; height: 36px;
-  background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
-  color: var(--text-secondary); cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-}
-.sidebar-toggle:hover { background: var(--primary-soft); color: var(--primary-text); }
-.sidebar-toggle:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--primary-ring); }
 
 /* Strict Inline Date Controls Layout */
 .date-controls {
@@ -534,32 +585,15 @@ svg.lucide, i[data-lucide] {
 
 /* ==========================================================================
    Responsive
-   >= 1024px : sidebar always visible; can collapse to a 64px icon rail
-   <  1024px : sidebar is an off-canvas drawer opened from the top bar
+   >= 1024px : the rail is always visible; the burger inside it opens the drawer
+   <  1024px : no rail; the top-bar burger opens the drawer
    ========================================================================== */
 @media (min-width: 1024px) {
-  .sb-backdrop { display: none !important; }
-
-  /* icon rail */
-  .sb-collapsed .sb-brand { justify-content: center; padding: 0; }
-  .sb-collapsed .sb-brand-name,
-  .sb-collapsed .sb-label,
-  .sb-collapsed .sb-chevron,
-  .sb-collapsed .sb-group.open > .sb-children,
-  .sb-collapsed .sb-children,
-  .sb-collapsed .um-text,
-  .sb-collapsed .um-caret { display: none; }
-  .sb-collapsed .sb-link { justify-content: center; padding: 0; }
-  .sb-collapsed .um-btn { justify-content: center; padding: 6px 0; }
+  .top-bar .sidebar-toggle { display: none; }    /* the rail has its own burger */
 }
 
 @media (max-width: 1023.98px) {
-  .sidebar {
-    width: 280px;
-    transform: translateX(-100%);
-  }
-  .sidebar.open { transform: none; box-shadow: var(--shadow-lg); }
-
+  .sidebar { display: none; }
   .main-content { margin-left: 0; width: 100vw; }
   .top-bar { padding-left: var(--space-4); padding-right: var(--space-4); }
 }

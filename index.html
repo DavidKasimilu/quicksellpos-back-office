@@ -203,8 +203,11 @@
   <!-- ========================================================================= -->
   <div id="app-container" class="app-shell">
     
-    <!-- Sidebar: rendered by js/nav.js from its NAV config -->
-    <aside class="sidebar" id="main-sidebar" aria-label="Sidebar"></aside>
+    <!-- Navigation, all rendered by js/nav.js from its NAV config:
+         rail (always-visible icons) | drawer (full labelled menu, from the burger) | flyout (floating list for one icon) -->
+    <aside class="sidebar" id="main-sidebar" aria-label="Quick navigation"></aside>
+    <aside class="nav-drawer" id="sb-drawer" aria-label="Main menu"></aside>
+    <div class="nav-flyout hidden" id="sb-flyout" role="menu"></div>
     <div id="sb-backdrop" class="sb-backdrop hidden"></div>
 
     <!-- App Body -->
@@ -213,7 +216,7 @@
       <!-- Top bar: nav toggle, "Section / Page" title (the one page title), active shop, dashboard date filter -->
       <header class="top-bar">
         <div class="top-bar-left">
-          <button class="sidebar-toggle" id="btn-toggle-sidebar" type="button" aria-label="Toggle navigation" aria-expanded="true">
+          <button class="sidebar-toggle" id="btn-toggle-sidebar" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sb-drawer">
             <i data-lucide="menu"></i>
           </button>
           <div class="crumb">

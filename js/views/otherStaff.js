@@ -1,4 +1,4 @@
-import { loadingState } from '../components/States.js';
+import { emptyState, errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
 import { globalState } from '../state.js';
 import { Modal } from '../components/Modal.js';
@@ -38,21 +38,18 @@ async function mountList(container) {
     supabase.from('store_staff').select('*').is('deleted_at', null).order('full_name')
   );
   if (error) {
-    container.innerHTML = `<div class="form-card"><p class="text-danger">${esc(error.message)}</p></div>`;
+    container.innerHTML = errorState(error.message);
     return;
   }
   const rows = data || [];
 
   if (!rows.length) {
-    container.innerHTML = `
-      <div class="chart-box form-page flush">
-        <div class="empty-state">
-          <div class="empty-icon"><i data-lucide="users-round"></i></div>
-          <h4>Service staff</h4>
-          <p>The POS system defines 'Service Staff' as non-POS users (e.g., waiters, hairdressers, salespersons) engaged in business activities. Assigning them to receipts aids in commission report generation.</p>
-          ${canManage ? '<button class="btn btn-primary" id="btn-new-staff">Create service staff</button>' : ''}
-        </div>
-      </div>`;
+    container.innerHTML = `<div class="chart-box">${emptyState({
+      icon: 'users-round',
+      title: 'No service staff yet',
+      text: `The POS system defines 'Service Staff' as non-POS users (e.g., waiters, hairdressers, salespersons) engaged in business activities. Assigning them to receipts aids in commission report generation.`,
+      actionHtml: canManage ? '<button class="btn btn-primary" id="btn-new-staff"><i data-lucide="plus"></i> Add service staff</button>' : '',
+    })}</div>`;
     if (window.lucide) window.lucide.createIcons({ root: container });
     const b = container.querySelector('#btn-new-staff');
     if (b) b.onclick = () => { window.location.hash = '#other-staff?new=1'; };
@@ -61,17 +58,16 @@ async function mountList(container) {
 
   let search = '';
   container.innerHTML = `
-    <div class="chart-box flush">
-      <div class="page-toolbar">
-        <div>${canManage ? '<button class="btn btn-primary" id="btn-new-staff">Create service staff</button>' : ''}</div>
-        <div class="toolbar-icons">
-          <input type="search" class="toolbar-search hidden" id="staff-search" placeholder="Search service staff" />
-          <button type="button" class="toolbar-icon-btn" id="staff-search-toggle" title="Search"><i data-lucide="search"></i></button>
-          <button type="button" class="toolbar-icon-btn" id="staff-refresh" title="Refresh"><i data-lucide="refresh-cw"></i></button>
-        </div>
+    <div class="page-bar">
+      <div class="page-bar-meta">
+        <input type="search" class="page-search" id="staff-search" placeholder="Search service staff" aria-label="Search service staff" />
+        <span class="badge badge-teal" id="staff-count">0 staff</span>
       </div>
-      <div class="table-wrap" id="staff-table"></div>
-    </div>`;
+      <div class="page-bar-actions">
+        ${canManage ? '<button class="btn btn-primary" id="btn-new-staff"><i data-lucide="plus"></i> Add service staff</button>' : ''}
+      </div>
+    </div>
+    <div class="chart-box table-card"><div id="staff-table"></div></div>`;
   if (window.lucide) window.lucide.createIcons({ root: container });
 
   const tableEl = container.querySelector('#staff-table');
@@ -90,9 +86,11 @@ async function mountList(container) {
               <td>${esc(r.phone || '-')}</td>
               <td>${esc(r.staff_type || 'N/A')}</td>
               <td>${r.is_active !== false ? '<span class="badge badge-teal">Active</span>' : '<span class="badge">Inactive</span>'}</td>
-            </tr>`).join('') || '<tr><td colspan="5" style="text-align:center; color:var(--text-subtle); padding:32px;">No service staff found.</td></tr>'}
+            </tr>`).join('') || '<tr><td colspan="5" class="table-empty">No matching service staff.</td></tr>'}
         </tbody>
       </table>`;
+    const countEl = container.querySelector('#staff-count');
+    if (countEl) countEl.textContent = `${items.length} staff`;
     if (canManage) {
       tableEl.querySelectorAll('tr[data-id]').forEach((tr) => {
         tr.onclick = () => { window.location.hash = `#other-staff?edit=${tr.dataset.id}`; };
@@ -103,22 +101,16 @@ async function mountList(container) {
 
   const nb = container.querySelector('#btn-new-staff');
   if (nb) nb.onclick = () => { window.location.hash = '#other-staff?new=1'; };
-  container.querySelector('#staff-refresh').onclick = () => mountList(container);
-  container.querySelector('#staff-search-toggle').onclick = () => {
-    searchEl.classList.toggle('hidden');
-    if (!searchEl.classList.contains('hidden')) searchEl.focus();
-    else { search = ''; searchEl.value = ''; render(); }
-  };
   searchEl.oninput = () => { search = searchEl.value.trim().toLowerCase(); render(); };
 }
 
 // ===========================================================================
 async function mountForm(container, editId) {
   const isEdit = !!editId;
-  setTitle(isEdit ? 'Edit service staff' : 'Create service staff');
+  setTitle(isEdit ? 'Edit service staff' : 'Add service staff');
 
   if (!hasRight('employees.manage')) {
-    container.innerHTML = '<div class="form-card form-page"><h3>No access</h3><p style="color:var(--text-muted); font-size:0.875rem;">Your role does not include the right to manage staff.</p></div>';
+    container.innerHTML = '<div class="form-card form-page"><h3>No access</h3><p class="text-note">Your role does not include the right to manage staff.</p></div>';
     return;
   }
   container.innerHTML = loadingState(`Loading...`);

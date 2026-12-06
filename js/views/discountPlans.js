@@ -1,3 +1,4 @@
+import { plural } from '../components/plural.js';
 import { confirmDialog } from '../components/Confirm.js';
 import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
@@ -18,7 +19,7 @@ export async function mount(container) {
       </div>
       <div class="page-bar-actions">
         <button class="btn btn-primary" id="btn-add-discount-plan">
-          <i data-lucide="plus"></i> Create Discount Plan
+          <i data-lucide="plus"></i> Add discount plan
         </button>
       </div>
     </div>
@@ -34,7 +35,7 @@ export async function mount(container) {
     const tableArea = document.getElementById('discount-plans-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = loadingState(`Fetching promotional discount plans...`);
+    tableArea.innerHTML = loadingState(`Loading discount plans…`);
 
     let query = supabase
       .from('discount_plans')
@@ -52,7 +53,7 @@ export async function mount(container) {
     }
 
     const countBadge = document.getElementById('discount-plans-count-badge');
-    if (countBadge) countBadge.textContent = `${plans?.length || 0} plans`;
+    if (countBadge) countBadge.textContent = plural(plans?.length || 0, 'plan');
 
     renderDataTable({
       targetId: 'discount-plans-table-content',
@@ -64,8 +65,8 @@ export async function mount(container) {
           render: (type, row) => {
             const val = Number(row.discount_value || 0);
             return type === 'percentage' 
-              ? `<span class="badge badge-teal" style="font-weight:bold;">${val}% OFF</span>`
-              : `<span class="badge badge-teal" style="font-weight:bold;">${val.toLocaleString()} ${currency} OFF</span>`;
+              ? `<span class="badge badge-teal fw-bold">${val}% OFF</span>`
+              : `<span class="badge badge-teal fw-bold">${val.toLocaleString()} ${currency} OFF</span>`;
           } 
         },
         { label: 'Min Buy Qty', key: 'min_quantity', render: (qty) => `${qty || 1} units` },
@@ -93,7 +94,7 @@ export async function mount(container) {
     const isEdit = !!plan;
 
     Modal.open({
-      title: isEdit ? `Edit Discount Plan: ${plan.name}` : 'Create Discount Plan',
+      title: isEdit ? `Edit discount plan: ${plan.name}` : 'Add discount plan',
       content: `
         <form class="stack" id="form-discount-plan-save">
           <div class="form-group">
@@ -133,7 +134,7 @@ export async function mount(container) {
             </label>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update Plan' : 'Save Discount Plan'}</button>
+          <button type="submit" class="btn btn-primary btn-block">Save</button>
         </form>
       `,
       onSubmit: async (fd) => {

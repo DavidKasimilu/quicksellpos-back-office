@@ -1,3 +1,4 @@
+import { plural } from '../components/plural.js';
 import { confirmDialog } from '../components/Confirm.js';
 import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
@@ -18,7 +19,7 @@ export async function mount(container) {
       </div>
       <div class="page-bar-actions">
         <button class="btn btn-primary" id="btn-add-customer">
-          <i data-lucide="user-plus"></i> Register Customer
+          <i data-lucide="user-plus"></i> Add customer
         </button>
       </div>
     </div>
@@ -34,7 +35,7 @@ export async function mount(container) {
     const tableArea = document.getElementById('customers-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = loadingState(`Fetching customer directory...`);
+    tableArea.innerHTML = loadingState(`Loading customers…`);
 
     let query = supabase
       .from('customers')
@@ -52,7 +53,7 @@ export async function mount(container) {
     }
 
     const countBadge = document.getElementById('customer-count-badge');
-    if (countBadge) countBadge.textContent = `${customers?.length || 0} customers`;
+    if (countBadge) countBadge.textContent = plural(customers?.length || 0, 'customer');
 
     renderDataTable({
       targetId: 'customers-table-content',
@@ -66,7 +67,7 @@ export async function mount(container) {
           key: 'credit_balance', 
           render: (bal) => {
             const v = Number(bal || 0);
-            return `<strong style="color:${v > 0 ? 'var(--color-danger)' : 'var(--teal-600)'}">${v.toLocaleString()} ${currency}</strong>`;
+            return `<strong class="${v > 0 ? 'num-danger' : 'num-primary'}">${v.toLocaleString()} ${currency}</strong>`;
           } 
         },
       ],
@@ -89,9 +90,9 @@ export async function mount(container) {
     const isEdit = !!customer;
 
     Modal.open({
-      title: isEdit ? `Edit Customer: ${customer.name}` : 'Register New Customer',
+      title: isEdit ? `Edit customer: ${customer.name}` : 'Add customer',
       content: `
-        <div style="max-height: calc(85vh - 120px); overflow-y: auto; padding-right: 4px;">
+        <div class="modal-scroll">
           <form class="stack" id="form-customer-save">
             <div class="form-group">
               <label>Full Name</label>
@@ -130,7 +131,7 @@ export async function mount(container) {
             </div>
 
             <button type="submit" class="btn btn-primary btn-block mt-2">
-              ${isEdit ? 'Update Customer' : 'Save Customer'}
+              Save
             </button>
           </form>
         </div>

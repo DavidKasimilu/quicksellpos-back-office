@@ -6,11 +6,13 @@ export function loadingState(text = 'Loading...') {
   return `<div class="state-box is-loading" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span>${esc(text)}</span></div>`;
 }
 
-export function emptyState({ icon = 'inbox', title = 'Nothing here yet', text = '' } = {}) {
+// actionHtml: optional trusted HTML (e.g. an "Add" button) shown under the text
+export function emptyState({ icon = 'inbox', title = 'Nothing here yet', text = '', actionHtml = '' } = {}) {
   return `<div class="state-box">
     <i data-lucide="${esc(icon)}"></i>
     <div class="state-title">${esc(title)}</div>
     ${text ? `<div class="state-text">${esc(text)}</div>` : ''}
+    ${actionHtml ? `<div class="state-actions">${actionHtml}</div>` : ''}
   </div>`;
 }
 

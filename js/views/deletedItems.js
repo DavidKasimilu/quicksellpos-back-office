@@ -1,3 +1,4 @@
+import { plural } from '../components/plural.js';
 import { confirmDialog } from '../components/Confirm.js';
 import { emptyState, errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
@@ -12,14 +13,13 @@ export async function mount(container) {
     <div class="page-bar">
       <div class="page-bar-meta">
         <span class="badge badge-teal" id="deleted-count-badge">0 items</span>
+        <div class="segmented" role="group" aria-label="Filter deleted items">
+          <button class="seg active" data-filter="all">All</button>
+          <button class="seg" data-filter="product">Products</button>
+          <button class="seg" data-filter="category">Categories</button>
+        </div>
       </div>
-      
-      <!-- Filter Controls -->
-      <div class="page-bar-actions">
-        <button class="date-chip active" data-filter="all">All Items</button>
-        <button class="date-chip" data-filter="product">Products</button>
-        <button class="date-chip" data-filter="category">Categories</button>
-      </div>
+      <div class="page-bar-actions"></div>
     </div>
 
     <div class="chart-box table-card">
@@ -41,7 +41,7 @@ export async function mount(container) {
     const tableArea = document.getElementById('deleted-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = loadingState(`Fetching deleted items archive...`);
+    tableArea.innerHTML = loadingState(`Loading deleted items…`);
 
     const shopId = globalState.activeShopId;
     if (!shopId) {
@@ -66,10 +66,10 @@ export async function mount(container) {
     }
 
     const countBadge = document.getElementById('deleted-count-badge');
-    if (countBadge) countBadge.textContent = `${filteredItems.length} items`;
+    if (countBadge) countBadge.textContent = plural(filteredItems.length, 'item');
 
     if (filteredItems.length === 0) {
-      tableArea.innerHTML = emptyState({ icon: 'trash-2', title: `No deleted items found in archive.` });
+      tableArea.innerHTML = emptyState({ icon: 'trash-2', title: 'Nothing deleted', text: 'Deleted products and categories appear here, where you can restore them.' });
       if (window.lucide) window.lucide.createIcons({ root: container });
       return;
     }
@@ -77,7 +77,7 @@ export async function mount(container) {
     let rowsHtml = filteredItems.map((item) => {
       const typeBadge = item.item_type === 'product' 
         ? `<span class="badge badge-teal">PRODUCT</span>`
-        : `<span class="badge" style="background:var(--border-subtle); color:var(--text-main);">CATEGORY</span>`;
+        : `<span class="badge badge-neutral">CATEGORY</span>`;
 
       const formattedDate = item.deleted_at 
         ? new Date(item.deleted_at).toLocaleString() 
@@ -88,8 +88,8 @@ export async function mount(container) {
           <td><strong>${item.item_name}</strong></td>
           <td>${typeBadge}</td>
           <td><span class="text-note">${item.details || '-'}</span></td>
-          <td style="font-size:0.8rem;">${formattedDate}</td>
-          <td style="font-size:0.8rem;">${item.deleted_by_name || 'System'}</td>
+          <td class="cell-sm">${formattedDate}</td>
+          <td class="cell-sm">${item.deleted_by_name || 'System'}</td>
           <td class="text-right">
             <button class="btn btn-primary btn-sm btn-restore-item" data-id="${item.item_id}" data-type="${item.item_type}" data-name="${item.item_name}">
               <i data-lucide="rotate-ccw"></i> Restore
@@ -100,7 +100,7 @@ export async function mount(container) {
     }).join('');
 
     tableArea.innerHTML = `
-      <table class="data-table" style="width:100%; border-collapse:collapse;">
+      <table class="data-table">
         <thead>
           <tr>
             <th>Item Name</th>

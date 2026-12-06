@@ -116,6 +116,18 @@ For inquiries, support, or bug reporting, feel free to open an issue or reach ou
 | Forms | `.form-grid` (2 columns, `.span-2` for full width) and `.form-actions` |
 | Layout helpers | `.row`, `.row-sm`, `.row-center`, `.row-between`, `.stack`, `.grow`, `.table-wrap`, `.tabs`, `.text-muted`, `.text-right` |
 | Colours / spacing | Only the variables in `css/tokens.css`. Never raw hex. |
+| Filter one list (All / Products / Categories) | `<div class="segmented"><button class="seg active">…</button></div>` in `.page-bar-meta` - filters are not actions |
+| Sub-pages of one page | `<div class="tabs"><button class="tab active">…</button></div>` |
+| Search in a list | `<input type="search" class="page-search">` in `.page-bar-meta` |
+| Counts | `plural(n, 'item')` from `components/plural.js` ("1 item", "3 items") |
+| Wording | Sentence case. Primary action: **Add X**. Dialog title: **Add X** / **Edit X**. Submit: **Save**. |
 | Navigation | Add one line to `NAV` in `js/nav.js` and a route in `js/router.js`. |
 
 Exception: `confirm()` is intentionally kept for the "discard unsaved changes?" navigation guards, because they must answer synchronously.
+
+## Navigation model
+
+- **Rail** (always visible, left): burger on top, then one icon per section. Clicking an icon opens a floating list of that section's pages. Picking a page, clicking outside, or pressing Esc closes it.
+- **Drawer** (burger): the full labelled menu, slides over the page. Picking a page, clicking outside, or pressing Esc retracts it.
+- **Phones / tablets (< 1024px):** no rail; the burger in the top bar opens the drawer.
+- Everything is generated from the `NAV` config in `js/nav.js`, and a role only sees pages its rights allow.

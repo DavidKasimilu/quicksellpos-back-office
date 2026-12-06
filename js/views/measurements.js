@@ -1,3 +1,4 @@
+import { plural } from '../components/plural.js';
 import { confirmDialog } from '../components/Confirm.js';
 import { emptyState, errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
@@ -17,10 +18,10 @@ export async function mount(container) {
       </div>
       <div class="page-bar-actions">
         <button class="btn btn-danger hidden" id="btn-batch-delete-uom">
-          <i data-lucide="trash-2"></i> Delete Selected (<span id="batch-uom-count">0</span>)
+          <i data-lucide="trash-2"></i> Delete selected (<span id="batch-uom-count">0</span>)
         </button>
         <button class="btn btn-primary" id="btn-add-uom">
-          <i data-lucide="scale"></i> Add Unit
+          <i data-lucide="scale"></i> Add unit
         </button>
       </div>
     </div>
@@ -43,7 +44,7 @@ export async function mount(container) {
     const tableArea = document.getElementById('uom-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = loadingState(`Fetching measurement units...`);
+    tableArea.innerHTML = loadingState(`Loading measurements…`);
 
     let query = supabase
       .from('measurement_units')
@@ -60,13 +61,13 @@ export async function mount(container) {
     }
 
     const countBadge = document.getElementById('uom-count-badge');
-    if (countBadge) countBadge.textContent = `${uoms?.length || 0} units`;
+    if (countBadge) countBadge.textContent = plural(uoms?.length || 0, 'unit');
 
     selectedUnitIds.clear();
     updateBatchDeleteButton();
 
     if (!uoms || uoms.length === 0) {
-      tableArea.innerHTML = emptyState({ icon: 'scale', title: `No measurement units configured.` });
+      tableArea.innerHTML = emptyState({ icon: 'scale', title: 'No units yet', text: 'Add the units you sell in, such as kg, litre or piece.' });
       if (window.lucide) window.lucide.createIcons({ root: container });
       return;
     }
@@ -74,7 +75,7 @@ export async function mount(container) {
     let rowsHtml = uoms.map((u) => {
       return `
         <tr data-uom-id="${u.id}">
-          <td style="width:40px; text-align:center;">
+          <td class="col-check">
             <input type="checkbox" class="uom-select-chk" data-id="${u.id}" />
           </td>
           <td><strong>${u.name}</strong></td>
@@ -85,11 +86,11 @@ export async function mount(container) {
             </span>
           </td>
           <td class="text-right">
-            <div style="display:inline-flex; gap:6px;">
-              <button class="btn btn-outline btn-sm btn-edit-uom" data-id="${u.id}" title="Edit Unit">
+            <div class="row-actions">
+              <button aria-label="Edit Unit" class="btn btn-outline btn-sm btn-edit-uom" data-id="${u.id}" title="Edit Unit">
                 <i data-lucide="edit-2"></i>
               </button>
-              <button class="btn btn-outline btn-sm text-danger btn-del-uom" data-id="${u.id}" title="Delete Unit">
+              <button aria-label="Delete Unit" class="btn btn-outline btn-sm text-danger btn-del-uom" data-id="${u.id}" title="Delete Unit">
                 <i data-lucide="trash-2"></i>
               </button>
             </div>
@@ -99,10 +100,10 @@ export async function mount(container) {
     }).join('');
 
     tableArea.innerHTML = `
-      <table class="data-table" style="width:100%; border-collapse:collapse;">
+      <table class="data-table">
         <thead>
           <tr>
-            <th style="width:40px; text-align:center;">
+            <th class="col-check">
               <input type="checkbox" id="chk-select-all-uoms" />
             </th>
             <th>Unit Name</th>
@@ -175,7 +176,7 @@ export async function mount(container) {
   function openUOMModal(uom = null) {
     const isEdit = !!uom;
     Modal.open({
-      title: isEdit ? `Edit Unit: ${uom.name}` : 'Register Unit of Measurement',
+      title: isEdit ? `Edit unit: ${uom.name}` : 'Add unit',
       content: `
         <form class="stack" id="form-uom-save">
           <div class="form-group">
@@ -186,7 +187,7 @@ export async function mount(container) {
             <label>Short Code / Symbol</label>
             <input type="text" name="short_code" required value="${uom?.short_code || ''}" placeholder="e.g. kg, l, pcs, m" />
           </div>
-          <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update Unit' : 'Save Unit'}</button>
+          <button type="submit" class="btn btn-primary btn-block">Save</button>
         </form>
       `,
       onSubmit: async (fd) => {

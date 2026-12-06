@@ -1,3 +1,4 @@
+import { plural } from '../components/plural.js';
 import { confirmDialog } from '../components/Confirm.js';
 import { emptyState, errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
@@ -17,10 +18,10 @@ export async function mount(container) {
       </div>
       <div class="page-bar-actions">
         <button class="btn btn-danger hidden" id="btn-batch-delete-cats">
-          <i data-lucide="trash-2"></i> Delete Selected (<span id="batch-cat-count">0</span>)
+          <i data-lucide="trash-2"></i> Delete selected (<span id="batch-cat-count">0</span>)
         </button>
         <button class="btn btn-primary" id="btn-add-category">
-          <i data-lucide="folder-plus"></i> Add Category
+          <i data-lucide="folder-plus"></i> Add category
         </button>
       </div>
     </div>
@@ -43,7 +44,7 @@ export async function mount(container) {
     const tableArea = document.getElementById('categories-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = loadingState(`Fetching categories...`);
+    tableArea.innerHTML = loadingState(`Loading categories…`);
 
     let query = supabase
       .from('categories')
@@ -62,13 +63,13 @@ export async function mount(container) {
     }
 
     const countBadge = document.getElementById('category-count-badge');
-    if (countBadge) countBadge.textContent = `${cats?.length || 0} categories`;
+    if (countBadge) countBadge.textContent = plural(cats?.length || 0, 'category', 'categories');
 
     selectedCategoryIds.clear();
     updateBatchDeleteButton();
 
     if (!cats || cats.length === 0) {
-      tableArea.innerHTML = emptyState({ icon: 'folder-open', title: `No active categories found.` });
+      tableArea.innerHTML = emptyState({ icon: 'folder-open', title: 'No categories yet', text: 'Add your first category to organise your products.' });
       if (window.lucide) window.lucide.createIcons({ root: container });
       return;
     }
@@ -76,17 +77,17 @@ export async function mount(container) {
     let rowsHtml = cats.map((c) => {
       return `
         <tr data-cat-id="${c.id}">
-          <td style="width:40px; text-align:center;">
+          <td class="col-check">
             <input type="checkbox" class="cat-select-chk" data-id="${c.id}" />
           </td>
           <td><strong>${c.name}</strong></td>
           <td>${c.description || '<span class="text-muted">-</span>'}</td>
           <td class="text-right">
-            <div style="display:inline-flex; gap:6px;">
-              <button class="btn btn-outline btn-sm btn-edit-cat" data-id="${c.id}" title="Edit Category">
+            <div class="row-actions">
+              <button aria-label="Edit Category" class="btn btn-outline btn-sm btn-edit-cat" data-id="${c.id}" title="Edit Category">
                 <i data-lucide="edit-2"></i>
               </button>
-              <button class="btn btn-outline btn-sm text-danger btn-del-cat" data-id="${c.id}" title="Delete Category">
+              <button aria-label="Delete Category" class="btn btn-outline btn-sm text-danger btn-del-cat" data-id="${c.id}" title="Delete Category">
                 <i data-lucide="trash-2"></i>
               </button>
             </div>
@@ -96,10 +97,10 @@ export async function mount(container) {
     }).join('');
 
     tableArea.innerHTML = `
-      <table class="data-table" style="width:100%; border-collapse:collapse;">
+      <table class="data-table">
         <thead>
           <tr>
-            <th style="width:40px; text-align:center;">
+            <th class="col-check">
               <input type="checkbox" id="chk-select-all-cats" />
             </th>
             <th>Category Title</th>
@@ -170,7 +171,7 @@ export async function mount(container) {
   function openCategoryModal(cat = null) {
     const isEdit = !!cat;
     Modal.open({
-      title: isEdit ? `Edit Category: ${cat.name}` : 'Create Category',
+      title: isEdit ? `Edit category: ${cat.name}` : 'Add category',
       content: `
         <form class="stack" id="form-cat-save">
           <div class="form-group">
@@ -181,7 +182,7 @@ export async function mount(container) {
             <label>Description</label>
             <input type="text" name="description" value="${cat?.description || ''}" placeholder="Short description of this group" />
           </div>
-          <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update Category' : 'Save Category'}</button>
+          <button type="submit" class="btn btn-primary btn-block">Save</button>
         </form>
       `,
       onSubmit: async (fd) => {

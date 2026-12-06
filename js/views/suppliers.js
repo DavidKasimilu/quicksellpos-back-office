@@ -1,3 +1,4 @@
+import { plural } from '../components/plural.js';
 import { confirmDialog } from '../components/Confirm.js';
 import { errorState, loadingState } from '../components/States.js';
 import { supabase } from '../supabaseClient.js';
@@ -17,7 +18,7 @@ export async function mount(container) {
       </div>
       <div class="page-bar-actions">
         <button class="btn btn-primary" id="btn-add-supplier">
-          <i data-lucide="plus"></i> Add Supplier
+          <i data-lucide="plus"></i> Add supplier
         </button>
       </div>
     </div>
@@ -33,7 +34,7 @@ export async function mount(container) {
     const tableArea = document.getElementById('suppliers-table-content');
     if (!tableArea) return;
 
-    tableArea.innerHTML = loadingState(`Fetching suppliers list...`);
+    tableArea.innerHTML = loadingState(`Loading suppliers…`);
 
     let query = supabase
       .from('suppliers')
@@ -51,7 +52,7 @@ export async function mount(container) {
     }
 
     const countBadge = document.getElementById('supplier-count-badge');
-    if (countBadge) countBadge.textContent = `${suppliers?.length || 0} suppliers`;
+    if (countBadge) countBadge.textContent = plural(suppliers?.length || 0, 'supplier');
 
     renderDataTable({
       targetId: 'suppliers-table-content',
@@ -79,7 +80,7 @@ export async function mount(container) {
     const isEdit = !!supplier;
 
     Modal.open({
-      title: isEdit ? `Edit Supplier: ${supplier.name}` : 'Register New Supplier',
+      title: isEdit ? `Edit supplier: ${supplier.name}` : 'Add supplier',
       content: `
         <form class="stack" id="form-supplier-save">
           <div class="form-group">
@@ -114,7 +115,7 @@ export async function mount(container) {
             <input type="text" name="address" value="${supplier?.address || ''}" placeholder="Industrial Area, Street 4" />
           </div>
 
-          <button type="submit" class="btn btn-primary btn-block">${isEdit ? 'Update Supplier' : 'Save Supplier'}</button>
+          <button type="submit" class="btn btn-primary btn-block">Save</button>
         </form>
       `,
       onSubmit: async (fd) => {

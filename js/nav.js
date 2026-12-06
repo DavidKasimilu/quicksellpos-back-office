@@ -175,15 +175,20 @@ export function findNavContext(hash) {
 
 // ---------------------------------------------------------------------------
 // Markup
+//   rail    : slim always-visible icon strip. Burger on top; click a group icon -> floating list.
+//   drawer  : the full labelled menu. Opens from the burger, closes on pick / outside click / Esc.
+//   flyout  : the floating list for one group, built on demand.
+// All three are generated from the same NAV config above.
 // ---------------------------------------------------------------------------
 const icon = (name, cls = '') => `<i data-lucide="${name}" class="${cls}"></i>`;
 const rightAttr = (href) => (ROUTE_RIGHT[baseOf(href)] ? ` data-right="${ROUTE_RIGHT[baseOf(href)]}"` : '');
 
+// ---- drawer (labelled, accordion) ----
 const leaf = (item) =>
   `<a class="sb-link sb-leaf" href="${esc(item.href)}"${rightAttr(item.href)}><span class="sb-label">${esc(item.label)}</span></a>`;
 
 const single = (node) =>
-  `<a class="sb-link" href="${esc(node.href)}" data-tooltip="${esc(node.label)}"${rightAttr(node.href)}>${icon(node.icon)}<span class="sb-label">${esc(node.label)}</span></a>`;
+  `<a class="sb-link" href="${esc(node.href)}"${rightAttr(node.href)}>${icon(node.icon)}<span class="sb-label">${esc(node.label)}</span></a>`;
 
 function sectionHtml(section) {
   const items = section.items.map(leaf).join('');
@@ -201,90 +206,96 @@ function sectionHtml(section) {
 function groupHtml(group) {
   const body = group.items ? group.items.map(leaf).join('') : group.sections.map(sectionHtml).join('');
   return `<div class="sb-group" data-group="${group.key}">
-      <button type="button" class="sb-link sb-group-head" aria-expanded="false" data-tooltip="${esc(group.label)}">
+      <button type="button" class="sb-link sb-group-head" aria-expanded="false">
         ${icon(group.icon)}<span class="sb-label">${esc(group.label)}</span>${icon('chevron-down', 'sb-chevron')}
       </button>
       <div class="sb-children">${body}</div>
     </div>`;
 }
 
-const sidebarHtml = () => `
-  <div class="sb-brand">
-    <span class="sb-logo">${icon('store')}</span>
-    <span class="sb-brand-name">QuickSell<span>POS</span></span>
+const drawerHtml = () => `
+  <div class="nav-drawer-head">
+    <button type="button" class="rail-burger" id="btn-drawer-close" aria-label="Close menu">${icon('menu')}</button>
   </div>
-
   <nav class="sb-nav" id="sb-nav" aria-label="Main navigation">
     ${NAV.map((n) => (n.href ? single(n) : groupHtml(n))).join('')}
   </nav>
-
   <div class="sb-footer">
     ${single(SETTINGS)}
-    <div class="um-menu hidden" id="user-menu" role="menu">
-      <div class="um-head">
-        <div class="um-head-name" id="um-name">-</div>
-        <div class="um-head-email" id="um-email"></div>
-      </div>
-      <div class="um-row">
-        <span>Theme</span>
-        <div class="um-seg" role="radiogroup" aria-label="Theme">
-          <button type="button" data-theme-set="light" aria-label="Light" title="Light">${icon('sun')}</button>
-          <button type="button" data-theme-set="dark" aria-label="Dark" title="Dark">${icon('moon')}</button>
-          <button type="button" data-theme-set="system" aria-label="System" title="System">${icon('monitor')}</button>
-        </div>
-      </div>
-      <button type="button" class="um-item" id="btn-open-profile" role="menuitem">${icon('circle-user-round')}<span>Profile &amp; preferences</span></button>
-      <div class="um-divider"></div>
-      <button type="button" class="um-item um-danger" id="btn-logout" role="menuitem">${icon('log-out')}<span>Sign out</span></button>
-    </div>
-    <button type="button" class="um-btn" id="btn-user-menu" aria-haspopup="menu" aria-expanded="false" data-tooltip="Account">
-      <span class="um-avatar" id="um-avatar">?</span>
-      <span class="um-text"><span class="um-name" id="um-btn-name">Account</span><span class="um-role" id="um-btn-role"></span></span>
+    <button type="button" class="um-btn js-user-trigger" aria-haspopup="menu" aria-expanded="false">
+      <span class="um-avatar" data-um-avatar>?</span>
+      <span class="um-text"><span class="um-name" data-um-name>Account</span><span class="um-role" data-um-role></span></span>
       ${icon('chevrons-up-down', 'um-caret')}
     </button>
   </div>`;
 
+// ---- rail (icons only) ----
+const railSingle = (node) =>
+  `<a class="rail-link" href="${esc(node.href)}" data-key="${node.key}" data-tooltip="${esc(node.label)}" aria-label="${esc(node.label)}"${rightAttr(node.href)}>${icon(node.icon)}</a>`;
+
+const railGroup = (group) =>
+  `<button type="button" class="rail-link rail-group" data-key="${group.key}" data-tooltip="${esc(group.label)}" aria-label="${esc(group.label)}" aria-haspopup="true" aria-expanded="false">${icon(group.icon)}</button>`;
+
+const railHtml = () => `
+  <div class="rail-top">
+    <button type="button" class="rail-burger" id="btn-menu" aria-label="Open menu" aria-expanded="false" aria-controls="sb-drawer">${icon('menu')}</button>
+  </div>
+  <nav class="rail-nav" aria-label="Quick navigation">
+    ${NAV.map((n) => (n.href ? railSingle(n) : railGroup(n))).join('')}
+  </nav>
+  <div class="rail-footer">
+    ${railSingle(SETTINGS)}
+    <button type="button" class="rail-link js-user-trigger" data-tooltip="Account" aria-label="Account menu" aria-haspopup="menu" aria-expanded="false">
+      <span class="um-avatar" data-um-avatar>?</span>
+    </button>
+  </div>`;
+
+// ---- flyout (one group's pages) ----
+const flyLeaf = (item) =>
+  `<a class="fly-link" href="${esc(item.href)}"${rightAttr(item.href)}>${esc(item.label)}</a>`;
+
+function flyoutHtml(group) {
+  const body = group.items
+    ? group.items.map(flyLeaf).join('')
+    : group.sections.map((s) => `<div class="fly-section"><div class="fly-label">${esc(s.label)}</div>${s.items.map(flyLeaf).join('')}</div>`).join('');
+  return `<div class="fly-title">${esc(group.label)}</div>${body}`;
+}
+
+// ---- account menu (one instance; placed next to whichever button opened it) ----
+const userMenuHtml = () => `
+  <div class="um-head">
+    <div class="um-head-name" data-um-name>-</div>
+    <div class="um-head-email" data-um-email></div>
+  </div>
+  <div class="um-row">
+    <span>Theme</span>
+    <div class="um-seg" role="radiogroup" aria-label="Theme">
+      <button type="button" data-theme-set="light" aria-label="Light" title="Light">${icon('sun')}</button>
+      <button type="button" data-theme-set="dark" aria-label="Dark" title="Dark">${icon('moon')}</button>
+      <button type="button" data-theme-set="system" aria-label="System" title="System">${icon('monitor')}</button>
+    </div>
+  </div>
+  <button type="button" class="um-item" id="btn-open-profile" role="menuitem">${icon('circle-user-round')}<span>Profile &amp; preferences</span></button>
+  <div class="um-divider"></div>
+  <button type="button" class="um-item um-danger" id="btn-logout" role="menuitem">${icon('log-out')}<span>Sign out</span></button>`;
+
 // ---------------------------------------------------------------------------
 // Behaviour
 // ---------------------------------------------------------------------------
-const STORE_KEY = 'qs-sidebar';
-let shell; let sidebar; let backdrop; let toggleBtn; let tip;
+let rail; let drawer; let flyout; let backdrop; let topToggle; let userMenu; let tip;
+let flyoutOwner = null; let userTrigger = null; let drawerOpener = null;
 const desktop = window.matchMedia('(min-width: 1024px)');
 
-const isRail = () => desktop.matches && shell.classList.contains('sb-collapsed');
+const allowed = (el) => !el.dataset.right || hasRight(el.dataset.right);
+const itemAllowed = (item) => { const r = ROUTE_RIGHT[baseOf(item.href)]; return !r || hasRight(r); };
+const groupItems = (g) => (g.items || g.sections.flatMap((s) => s.items));
+const groupAllowed = (g) => !globalState.user || groupItems(g).some(itemAllowed);
+const ENTRY_BY_HREF = new Map(entries().map((e) => [e.item.href, e]));
+const isActiveHref = (href, hash) => { const e = ENTRY_BY_HREF.get(href); return !!e && matches(e.item, hash); };
 
-function setCollapsed(on, persist = true) {
-  shell.classList.toggle('sb-collapsed', on);
-  toggleBtn?.setAttribute('aria-expanded', String(!on));
-  if (persist) { try { localStorage.setItem(STORE_KEY, on ? 'collapsed' : 'open'); } catch { /* ignore */ } }
-  hideTip();
-}
-
-function openDrawer(on) {
-  sidebar.classList.toggle('open', on);
-  backdrop.classList.toggle('hidden', !on);
-  toggleBtn?.setAttribute('aria-expanded', String(on));
-}
-const closeDrawer = () => { if (sidebar.classList.contains('open')) openDrawer(false); };
-
-function setOpen(el, on) {
-  el.classList.toggle('open', on);
-  el.querySelector(':scope > .sb-group-head, :scope > .sb-section-head')?.setAttribute('aria-expanded', String(on));
-}
-
-function openGroup(group) {
-  sidebar.querySelectorAll('.sb-group.open').forEach((g) => { if (g !== group) setOpen(g, false); });
-  setOpen(group, true);
-}
-
-function openSection(section) {
-  const group = section.closest('.sb-group');
-  group.querySelectorAll('.sb-section.open').forEach((s) => { if (s !== section) setOpen(s, false); });
-  setOpen(section, true);
-}
-
+/* ---------- tooltip (rail icons only) ---------- */
 function showTip(el) {
-  if (!isRail() || !el.dataset.tooltip) return;
+  if (!desktop.matches || el.classList.contains('open') || !el.dataset.tooltip) return;
   const r = el.getBoundingClientRect();
   tip.textContent = el.dataset.tooltip;
   tip.style.left = `${r.right + 10}px`;
@@ -293,103 +304,220 @@ function showTip(el) {
 }
 function hideTip() { tip?.classList.add('hidden'); }
 
-/** Highlight the link for the current hash, and open the group/section that holds it. */
-export function syncActiveNav(hash = window.location.hash || '#dashboard') {
-  if (!sidebar) return;
-  sidebar.querySelectorAll('a.sb-link.active').forEach((a) => { a.classList.remove('active'); a.removeAttribute('aria-current'); });
-  sidebar.querySelectorAll('.sb-group.has-active').forEach((g) => g.classList.remove('has-active'));
+/* ---------- drawer ---------- */
+function setOpen(el, on) {
+  el.classList.toggle('open', on);
+  el.querySelector(':scope > .sb-group-head, :scope > .sb-section-head')?.setAttribute('aria-expanded', String(on));
+}
+function openGroup(group) {
+  drawer.querySelectorAll('.sb-group.open').forEach((g) => { if (g !== group) setOpen(g, false); });
+  setOpen(group, true);
+}
+function openSection(section) {
+  const group = section.closest('.sb-group');
+  group.querySelectorAll('.sb-section.open').forEach((s) => { if (s !== section) setOpen(s, false); });
+  setOpen(section, true);
+}
 
-  const ctx = findNavContext(hash);
-  if (!ctx) return;
-  const link = [...sidebar.querySelectorAll('a.sb-link')].find((a) => {
-    const e = entries().find((x) => x.item.href === a.getAttribute('href'));
-    return e && matches(e.item, hash);
+const drawerIsOpen = () => drawer.classList.contains('open');
+
+function setDrawer(open, opener) {
+  if (open === drawerIsOpen()) return;
+  if (open) {
+    closeFlyout(); toggleUserMenu(false); hideTip();
+    drawerOpener = opener || document.activeElement;
+  }
+  drawer.classList.toggle('open', open);
+  backdrop.classList.toggle('hidden', !open);
+  document.getElementById('btn-menu')?.setAttribute('aria-expanded', String(open));
+  topToggle?.setAttribute('aria-expanded', String(open));
+  if (open) {
+    syncActiveNav();                                   // expand the group holding the current page
+    drawer.querySelector('#btn-drawer-close')?.focus();
+  } else {
+    drawerOpener?.focus?.();
+    drawerOpener = null;
+  }
+}
+
+/* ---------- flyout ---------- */
+function openFlyout(btn) {
+  const group = NAV.find((n) => n.key === btn.dataset.key);
+  if (!group) return;
+  if (flyoutOwner === btn) { closeFlyout(); return; }          // second click toggles it shut
+  closeFlyout(); toggleUserMenu(false); hideTip();
+
+  flyout.innerHTML = flyoutHtml(group);
+  flyout.querySelectorAll('[data-right]').forEach((a) => a.classList.toggle('hidden', !allowed(a)));
+  flyout.querySelectorAll('.fly-section').forEach((s) => s.classList.toggle('hidden', !s.querySelector('.fly-link:not(.hidden)')));
+  const hash = window.location.hash || '#dashboard';
+  flyout.querySelectorAll('.fly-link').forEach((a) => {
+    const on = isActiveHref(a.getAttribute('href'), hash);
+    a.classList.toggle('active', on);
+    if (on) a.setAttribute('aria-current', 'page');
   });
+
+  flyout.style.visibility = 'hidden';
+  flyout.classList.remove('hidden');
+  const r = btn.getBoundingClientRect();
+  const h = flyout.offsetHeight;
+  flyout.style.left = `${r.right + 10}px`;
+  flyout.style.top = `${Math.max(12, Math.min(r.top, window.innerHeight - h - 12))}px`;
+  flyout.style.visibility = '';
+
+  flyoutOwner = btn;
+  btn.classList.add('open');
+  btn.setAttribute('aria-expanded', 'true');
+}
+function closeFlyout() {
+  if (!flyoutOwner) return;
+  flyoutOwner.classList.remove('open');
+  flyoutOwner.setAttribute('aria-expanded', 'false');
+  flyoutOwner = null;
+  flyout.classList.add('hidden');
+}
+
+/* ---------- active state ---------- */
+/** Highlight the page you are on: drawer link, rail icon, and open the drawer group that holds it. */
+export function syncActiveNav(hash = window.location.hash || '#dashboard') {
+  if (!drawer) return;
+  const ctx = findNavContext(hash);
+
+  drawer.querySelectorAll('a.sb-link.active').forEach((a) => { a.classList.remove('active'); a.removeAttribute('aria-current'); });
+  drawer.querySelectorAll('.sb-group.has-active').forEach((g) => g.classList.remove('has-active'));
+  rail.querySelectorAll('.rail-link.active').forEach((a) => { a.classList.remove('active'); a.removeAttribute('aria-current'); });
+  rail.querySelectorAll('.rail-link.has-active').forEach((a) => a.classList.remove('has-active'));
+  if (!ctx) return;
+
+  // rail: highlight the icon of the section you are in
+  const railEl = rail.querySelector(`.rail-link[data-key="${ctx.group.key}"]`);
+  if (railEl) {
+    if (railEl.tagName === 'A') { railEl.classList.add('active'); railEl.setAttribute('aria-current', 'page'); }
+    else railEl.classList.add('has-active');
+  }
+
+  // drawer: highlight the page link and expand its group
+  const link = [...drawer.querySelectorAll('a.sb-link')].find((a) => isActiveHref(a.getAttribute('href'), hash));
   if (!link) return;
   link.classList.add('active');
   link.setAttribute('aria-current', 'page');
-
   const group = link.closest('.sb-group');
   if (group) {
     group.classList.add('has-active');
-    if (!isRail()) openGroup(group);
+    openGroup(group);
     const section = link.closest('.sb-section');
     if (section?.querySelector('.sb-section-head')) openSection(section);
   }
 }
 
-/** Hide links the person's role may not open; hide sections and groups left empty. */
+/* ---------- rights ---------- */
 function applyRights() {
   if (!globalState.user) return;
-  sidebar.querySelectorAll('[data-right]').forEach((el) => el.classList.toggle('hidden', !hasRight(el.dataset.right)));
-  sidebar.querySelectorAll('.sb-section').forEach((s) => {
-    s.classList.toggle('hidden', !s.querySelector('.sb-leaf:not(.hidden)'));
-  });
-  sidebar.querySelectorAll('.sb-group').forEach((g) => {
-    g.classList.toggle('hidden', !g.querySelector('.sb-leaf:not(.hidden)'));
+  // drawer links + rail single links
+  [drawer, rail].forEach((root) => root.querySelectorAll('[data-right]').forEach((el) => el.classList.toggle('hidden', !allowed(el))));
+  drawer.querySelectorAll('.sb-section').forEach((s) => s.classList.toggle('hidden', !s.querySelector('.sb-leaf:not(.hidden)')));
+  drawer.querySelectorAll('.sb-group').forEach((g) => g.classList.toggle('hidden', !g.querySelector('.sb-leaf:not(.hidden)')));
+  // rail group icons: hide when the role may open none of the pages inside
+  rail.querySelectorAll('.rail-group').forEach((b) => {
+    const g = NAV.find((n) => n.key === b.dataset.key);
+    b.classList.toggle('hidden', !groupAllowed(g));
   });
 }
 
+/* ---------- account ---------- */
 function updateUser(state) {
   const email = state.user?.email || '';
   const name = state.profile?.full_name || email.split('@')[0] || 'Account';
   const role = state.accessRole?.name || state.role || '';
-  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-  set('um-name', name);
-  set('um-email', email);
-  set('um-btn-name', name);
-  set('um-btn-role', role ? role.charAt(0).toUpperCase() + role.slice(1) : '');
-  set('um-avatar', (name.trim()[0] || '?').toUpperCase());
+  document.querySelectorAll('[data-um-name]').forEach((e) => { e.textContent = name; });
+  document.querySelectorAll('[data-um-email]').forEach((e) => { e.textContent = email; });
+  document.querySelectorAll('[data-um-role]').forEach((e) => { e.textContent = role ? role.charAt(0).toUpperCase() + role.slice(1) : ''; });
+  document.querySelectorAll('[data-um-avatar]').forEach((e) => { e.textContent = (name.trim()[0] || '?').toUpperCase(); });
 }
 
 function syncThemeButtons() {
   const mode = getThemeMode();
-  sidebar.querySelectorAll('[data-theme-set]').forEach((b) => {
+  userMenu.querySelectorAll('[data-theme-set]').forEach((b) => {
     const on = b.dataset.themeSet === mode;
     b.classList.toggle('on', on);
     b.setAttribute('aria-checked', String(on));
   });
 }
 
-function toggleUserMenu(force) {
-  const menu = document.getElementById('user-menu');
-  const btn = document.getElementById('btn-user-menu');
-  const open = force ?? menu.classList.contains('hidden');
-  menu.classList.toggle('hidden', !open);
-  btn.setAttribute('aria-expanded', String(open));
-  if (open) syncThemeButtons();
-  hideTip();
+function toggleUserMenu(open, trigger) {
+  if (!userMenu) return;
+  const wasOpen = !userMenu.classList.contains('hidden');
+  if (open === undefined) open = !(wasOpen && userTrigger === trigger);
+  userTrigger?.setAttribute('aria-expanded', 'false');
+  if (!open) { userMenu.classList.add('hidden'); userTrigger = null; return; }
+
+  closeFlyout(); hideTip(); syncThemeButtons();
+  userTrigger = trigger;
+  trigger.setAttribute('aria-expanded', 'true');
+  userMenu.style.visibility = 'hidden';
+  userMenu.classList.remove('hidden');
+  const r = trigger.getBoundingClientRect();
+  const w = userMenu.offsetWidth; const h = userMenu.offsetHeight;
+  const inRail = !!trigger.closest('#main-sidebar');
+  const left = inRail ? r.right + 10 : r.left;                 // beside the rail, or above the drawer button
+  const top = inRail ? r.bottom - h : r.top - h - 8;
+  userMenu.style.left = `${Math.max(8, Math.min(left, window.innerWidth - w - 8))}px`;
+  userMenu.style.top = `${Math.max(8, Math.min(top, window.innerHeight - h - 8))}px`;
+  userMenu.style.visibility = '';
 }
 
 /** Call whenever user / role / rights change. */
 export function refreshNav(state = globalState) {
-  if (!sidebar || !state?.user) return;
+  if (!drawer || !state?.user) return;
   updateUser(state);
   applyRights();
 }
 
 export function initNav() {
-  shell = document.getElementById('app-container');
-  sidebar = document.getElementById('main-sidebar');
+  rail = document.getElementById('main-sidebar');
+  drawer = document.getElementById('sb-drawer');
+  flyout = document.getElementById('sb-flyout');
   backdrop = document.getElementById('sb-backdrop');
-  toggleBtn = document.getElementById('btn-toggle-sidebar');
-  if (!shell || !sidebar) return;
+  topToggle = document.getElementById('btn-toggle-sidebar');
+  if (!rail || !drawer || !flyout) return;
 
-  sidebar.innerHTML = sidebarHtml();
+  rail.innerHTML = railHtml();
+  drawer.innerHTML = drawerHtml();
+
+  userMenu = document.createElement('div');
+  userMenu.className = 'um-menu hidden';
+  userMenu.id = 'user-menu';
+  userMenu.setAttribute('role', 'menu');
+  userMenu.innerHTML = userMenuHtml();
+  document.body.appendChild(userMenu);
+
   tip = document.createElement('div');
   tip.className = 'sb-tip hidden';
   document.body.appendChild(tip);
 
-  // restore the rail / expanded choice (desktop only)
-  let saved = null;
-  try { saved = localStorage.getItem(STORE_KEY); } catch { /* ignore */ }
-  setCollapsed(saved === 'collapsed', false);
+  // ---- rail: burger opens the drawer; group icons open a floating list ----
+  rail.addEventListener('click', (e) => {
+    if (e.target.closest('#btn-menu')) { setDrawer(true, e.target.closest('#btn-menu')); return; }
+    const group = e.target.closest('.rail-group');
+    if (group) { openFlyout(group); return; }
+    const user = e.target.closest('.js-user-trigger');
+    if (user) { toggleUserMenu(undefined, user); return; }
+    if (e.target.closest('a.rail-link')) { closeFlyout(); hideTip(); }
+  });
+  rail.addEventListener('mouseover', (e) => { const el = e.target.closest('[data-tooltip]'); if (el) showTip(el); });
+  rail.addEventListener('mouseout', (e) => { if (e.target.closest('[data-tooltip]')) hideTip(); });
+  rail.addEventListener('focusin', (e) => { const el = e.target.closest('[data-tooltip]'); if (el) showTip(el); });
+  rail.addEventListener('focusout', hideTip);
 
-  sidebar.addEventListener('click', (e) => {
+  // ---- floating list: choosing a page closes it ----
+  flyout.addEventListener('click', (e) => { if (e.target.closest('a.fly-link')) closeFlyout(); });
+
+  // ---- drawer: accordion; choosing a page retracts it ----
+  drawer.addEventListener('click', (e) => {
+    if (e.target.closest('#btn-drawer-close')) { setDrawer(false); return; }
     const head = e.target.closest('.sb-group-head');
     if (head) {
       const group = head.closest('.sb-group');
-      if (isRail()) { setCollapsed(false); openGroup(group); return; }
       if (group.classList.contains('open')) setOpen(group, false); else openGroup(group);
       return;
     }
@@ -399,39 +527,38 @@ export function initNav() {
       if (section.classList.contains('open')) setOpen(section, false); else openSection(section);
       return;
     }
-    if (e.target.closest('a.sb-link')) { closeDrawer(); hideTip(); toggleUserMenu(false); return; }
+    const user = e.target.closest('.js-user-trigger');
+    if (user) { toggleUserMenu(undefined, user); return; }
+    if (e.target.closest('a.sb-link')) setDrawer(false);
+  });
 
-    if (e.target.closest('#btn-user-menu')) { toggleUserMenu(); return; }
+  // ---- account menu ----
+  userMenu.addEventListener('click', (e) => {
     const theme = e.target.closest('[data-theme-set]');
     if (theme) { setThemeMode(theme.dataset.themeSet); syncThemeButtons(); return; }
-    // profile / sign out are bound in app.js by id; just close the menu and the drawer
-    if (e.target.closest('.um-item')) { toggleUserMenu(false); closeDrawer(); }
+    // profile / sign out are bound in app.js by id: just close the menu and the drawer
+    if (e.target.closest('.um-item')) { toggleUserMenu(false); setDrawer(false); }
   });
 
-  // rail tooltips (a fixed-position badge, so the scrolling nav can't clip it)
-  sidebar.addEventListener('mouseover', (e) => { const el = e.target.closest('[data-tooltip]'); if (el) showTip(el); });
-  sidebar.addEventListener('mouseout', (e) => { if (e.target.closest('[data-tooltip]')) hideTip(); });
-  sidebar.addEventListener('focusin', (e) => { const el = e.target.closest('[data-tooltip]'); if (el) showTip(el); });
-  sidebar.addEventListener('focusout', hideTip);
+  // ---- phones / tablets: no rail, the top-bar burger opens the drawer ----
+  topToggle?.addEventListener('click', () => setDrawer(!drawerIsOpen(), topToggle));
 
-  // top-bar button: collapse/expand on desktop, open/close the drawer on phones and tablets
-  toggleBtn?.addEventListener('click', () => {
-    if (desktop.matches) setCollapsed(!shell.classList.contains('sb-collapsed'));
-    else openDrawer(!sidebar.classList.contains('open'));
-  });
-  backdrop?.addEventListener('click', closeDrawer);
-
+  // ---- click outside: closes the drawer, the floating list and the account menu ----
+  backdrop?.addEventListener('click', () => setDrawer(false));
   document.addEventListener('click', (e) => {
-    if (!e.target.closest('.sb-footer')) toggleUserMenu(false);
+    if (flyoutOwner && !e.target.closest('#sb-flyout') && !e.target.closest('.rail-group')) closeFlyout();
+    if (userTrigger && !e.target.closest('.um-menu') && !e.target.closest('.js-user-trigger')) toggleUserMenu(false);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    toggleUserMenu(false);
-    closeDrawer();
+    if (flyoutOwner) { const b = flyoutOwner; closeFlyout(); b.focus(); return; }
+    if (userTrigger) { const t = userTrigger; toggleUserMenu(false); t.focus(); return; }
+    if (drawerIsOpen()) setDrawer(false);
   });
-  desktop.addEventListener?.('change', () => { closeDrawer(); hideTip(); });
-  sidebar.addEventListener('scroll', hideTip, true);
+  desktop.addEventListener?.('change', () => { closeFlyout(); toggleUserMenu(false); setDrawer(false); hideTip(); });
+  window.addEventListener('resize', () => { closeFlyout(); hideTip(); });
+  rail.querySelector('.rail-nav')?.addEventListener('scroll', () => { closeFlyout(); hideTip(); });
 
-  if (window.lucide) window.lucide.createIcons({ root: sidebar });
+  if (window.lucide) window.lucide.createIcons({ root: document.body });
   syncActiveNav();
 }
